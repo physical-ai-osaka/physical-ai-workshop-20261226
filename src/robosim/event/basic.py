@@ -376,6 +376,10 @@ def _reset_at_home(self, task: str, seed: int):
     d.qpos[self._arm_q] = hq
     d.ctrl[self._arm_u] = hq
     self._q_cmd = hq.copy()
+    from robosim import arms
+    half = min(_S.FINGER_MAX, arms.get().get("grip_max", 2 * _S.FINGER_MAX) / 2)  # 指は、選んだアームで開けるいちばん広い幅（アーム2 は 55mm）
+    d.qpos[self._fin_q] = half
+    d.ctrl[self._fin_u] = half
     mujoco.mj_forward(m, d)
     self._pos_cmd = np.array(self.tcp_position(), dtype=float)
     self._at_home = True
