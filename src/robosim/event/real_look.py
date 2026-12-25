@@ -462,7 +462,7 @@ for _k, _v in _NS.KINDS.items():
 # 1 箱では 22 個まで置ける（24 個は 10 回に 2 回失敗）。置けなければ 1 個ずつ減らす
 # RL_ITEMS を指定したときは、選ばずに全部置く
 PICK = (18, 22)
-PICK_TWO = (14, 16)  # 箱が 2 つの課題は、机がせまいので少なく
+PICK_TWO = (16, 19)  # 箱が 2 つの課題は、机がせまいので少し少なく（20 個以上は、置き場所を探すのに時間がかかる）
 ITEMS = [(k, int(n)) for k, n in (p.split(":") for p in os.environ.get(
     "RL_ITEMS", "hichew:1,chocoball:1,tirol:1,norip:1,kitkat:1,caramel:1,alphabet:1,happyturn:1,thunder:1,jelly:1,"
                 "vc3000:1,arare:1,browntwist:1,okaki:1,bakauke:1,chucan:1").split(","))]
@@ -484,11 +484,14 @@ T.TASKS["collect_sort"] = _replace(
     items=list(_task.items), rule={k: ("choco_box" if k in CHOCO else "other_box") for k in set(_task.items)},
     extra=dict(_task.extra, penalty=True, boxes=["choco_box", "other_box"],
                **({"pick": PICK_TWO} if "pick" in _task.extra else {})))
-# 12/26: 早く終わったチームの次の課題 tower。平らで積めるお菓子 3 種類を 3 個ずつ置く。箱は使わない
+# 12/26: 早く終わったチームの次の課題 tower。collect_real と同じように、いろいろなお菓子を 18〜22 個置く。箱は使わない。
+# 平らで積みやすい 3 種類は、回によって運の差が出ないように、必ず 3 個ずつ入れる
 STACK = ("chocoball", "vc3000", "tirol")
 T.TASKS["tower"] = R.TowerTask(
     "tower",
-    "お菓子を積んで、できるだけ高い塔を作る（5分）。机にあるのは、平らで積めるお菓子だけ（チョコボール・のど飴の箱・チロルチョコが 3 個ずつ）。"
+    "お菓子を積んで、できるだけ高い塔を作る（5分）。机には collect_real と同じように、いろいろなお菓子が 18〜22 個ある。"
+    "そのうち、平らで積みやすいチョコボール・のど飴の箱・チロルチョコは、必ず 3 個ずつある。どれを積んでもよい。"
     "箱は無い。塔を作る場所の目印は、机の緑の十字のテープ（ほかの場所でもよい）。終わったときに立っている、いちばん高い塔の高さで比べる。"
     "グリッパが触れている物は数えない。",
-    [k for k in STACK for _ in range(3)], {}, extra=dict(timed=True, time_limit=300.0, boxes=[], settle=10.0))
+    list(dict.fromkeys(_task.items)), {},
+    extra=dict(timed=True, time_limit=300.0, boxes=[], settle=10.0, pick=PICK, stack=[k for k in STACK for _ in range(3)]))

@@ -182,13 +182,26 @@ class RealTask(T.Task):
 
 
 class TowerTask(RealTask):
-    """箱を使わず、十字のテープのまわりを空けて、積めるお菓子だけを置く。結果は、いちばん高い塔の段数と高さ。"""
+    """箱を使わず、十字のテープの上を空けて、いろいろなお菓子を置く（積みやすい物は必ず入れる）。結果は、いちばん高い塔の段数と高さ。"""
 
     def _place(self, spec, rng):
         _jitter(rng)
-        spots = _scatter_around_box(rng, self.items, (), keep=[(_plus(), (0.05, 0.05))])
+        # 積めるお菓子（stack）は必ず置き、残りはほかの種類から選ぶ（同じ種類は 2 個まで、大きい袋は 3 個まで）
+        base = list(self.extra["stack"])
+        n = int(rng.integers(self.extra["pick"][0], self.extra["pick"][1] + 1)) - len(base)
+        rest = sorted((k for k in self.items if k not in base), key=lambda k: -np.prod(_foot(k)))
+        big, small = rest[:4], rest[4:]
+        while True:
+            items = base + [str(k) for k in (*rng.choice(big, 3, replace=False), *rng.choice(small * 2, n - 3, replace=False))]
+            try:
+                spots = _scatter_around_box(rng, items, (), keep=[(_plus(), (0.05, 0.05))])
+                break
+            except RuntimeError:  # まれに置けない配置が出る: 1 つ減らして選び直す
+                if n <= 5:
+                    raise
+                n -= 1
         names, counts = [], {}
-        for kind, (xy, yaw) in zip(self.items, spots):
+        for kind, (xy, yaw) in zip(items, spots):
             counts[kind] = counts.get(kind, 0) + 1
             names.append(f"{kind}_{counts[kind]}")
             T._add_item(spec, names[-1], kind, xy, yaw, counts[kind] - 1, base_z=0.0)
