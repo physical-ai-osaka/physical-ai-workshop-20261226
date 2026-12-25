@@ -84,6 +84,7 @@ FRAME_W, FRAME_H = 640, 480  # CPU で描く PC（LIBGL_ALWAYS_SOFTWARE）の画
 VIEW_W, VIEW_H = 1280, 960  # GPU で描く PC の画面の大きさ。ROBOSIM_VIEW=幅x高さ で変えられる
 CAM_VIEW_W, CAM_VIEW_H = 640, 360  # 画面に出す、上のカメラ・手のカメラの映像（実物と同じ 16:9）
 CAM_VIEW_NAMES = ("overhead", "hand")
+DRAW_REST = 1.5  # 画面の絵を描いたら、かかった時間のこの倍は描かずに計算を進める（描くのが遅い PC で、計算が止まらないように）
 
 
 def _view_size() -> tuple[int, int]:
@@ -173,6 +174,7 @@ class Status:
     trace: dict = field(default_factory=dict)
     flow: list = field(default_factory=list)
     code: str = ""
+    file: str = ""  # 走らせたプログラムのファイル名（画面から保存するときの名前）
 
 
 class Sim:
@@ -195,7 +197,9 @@ class Sim:
         self.cam_frame_id: dict[str, int] = {}
         self.cam_wanted: dict[str, float] = {}
         self._cam_renderer: mujoco.Renderer | None = None
-        self._last_cam_wall = 0.0
+        self._draw_next = 0.0  # 次に画面の絵を描いてよい時刻
+        self._draw_turn = 0
+        self._drew_main = False
         self._cancel = threading.Event()
         self._closed = False
         self.trace = Trace()
@@ -567,7 +571,7 @@ class Sim:
         if d.time >= self._next_strip:
             self._next_strip = d.time + 1.0
             self.status.score = self._score()
-            self._push_frame(force=True)
+            self._push_frame(force=True, cams=False)
             self._strip.append(self._last_image)
             return
         if self.speed > 0:  # 最速で回すときは、途中の画面を描かない
@@ -585,36 +589,47 @@ class Sim:
         Image.fromarray(img).save(buf, format="JPEG", quality=quality)
         return buf.getvalue()
 
-    def _push_frame(self, force: bool = False) -> None:
+    def _push_frame(self, force: bool = False, cams: bool = True) -> None:
+        """画面の絵を描く。force なら必ず全体の絵を描き、cams も付いていればカメラの映像も両方描く。
+        そうでなければ、描く時間が全体の 4 割くらいに収まるように休みながら、全体とカメラを交代で描く。"""
         now = time.perf_counter()
-        if not force and now - self._last_frame_wall < 1 / 15:
-            return
+        if not force:
+            if now < self._draw_next or now - self._last_frame_wall < 1 / 15:
+                return
+        if not force and self._drew_main and self._push_cam():
+            self._drew_main = False
+        else:
+            self._push_main()
+            self._drew_main = True
+        if force and cams:
+            for n in CAM_VIEW_NAMES:
+                self._draw_cam(n)
         self._last_frame_wall = now
+        end = time.perf_counter()
+        self._draw_next = end + DRAW_REST * (end - now)
+
+    def _push_main(self) -> None:
         self._last_image = self._render()
         self.latest_jpeg = self._jpeg(self._last_image, quality=90)
         self.frame_id += 1
-        self._push_cams(force)
 
-    def _push_cams(self, force: bool = False) -> None:
-        """上のカメラ・手のカメラの映像を描く。画面で見ている人がいるカメラだけ、1 秒に 5 回まで。
-        場面を作り直したときと終わったとき（force）は、両方を描いておく。"""
-        if self._cam_renderer is None or self._shooter is None:
-            return
+    def _push_cam(self) -> bool:
+        """上のカメラ・手のカメラのうち、画面で見ている人がいる方を 1 つ、交代で描く。いなければ False。"""
         now = time.perf_counter()
-        if not force and now - self._last_cam_wall < 0.2:
-            return
-        names = [n for n in CAM_VIEW_NAMES if force or now - self.cam_wanted.get(n, -1e9) < 3.0]
-        if not names:
-            return
-        self._last_cam_wall = now
-        r = self._cam_renderer
-        for n in names:
-            try:
-                r.update_scene(self.data, camera=n, scene_option=self._shooter.option)
-            except Exception:
-                continue  # このカメラが無い場面
-            self.cam_jpeg[n] = self._jpeg(r.render(), quality=85)
-            self.cam_frame_id[n] = self.cam_frame_id.get(n, 0) + 1
+        names = [n for n in CAM_VIEW_NAMES if now - self.cam_wanted.get(n, -1e9) < 3.0]
+        self._draw_turn += 1
+        return bool(names) and self._draw_cam(names[self._draw_turn % len(names)])
+
+    def _draw_cam(self, name: str) -> bool:
+        if self._cam_renderer is None or self._shooter is None:
+            return False
+        try:
+            self._cam_renderer.update_scene(self.data, camera=name, scene_option=self._shooter.option)
+        except Exception:
+            return False  # このカメラが無い場面
+        self.cam_jpeg[name] = self._jpeg(self._cam_renderer.render(), quality=85)
+        self.cam_frame_id[name] = self.cam_frame_id.get(name, 0) + 1
+        return True
 
     def _snapshot(self, azimuth, elevation, distance) -> bytes:
         if self.model is None:
@@ -776,6 +791,7 @@ class Sim:
         self.trace = Trace(clock=lambda: self.data.time, on_change=self._trace_changed, filename=label)
         self.status.flow = build_flow(code)
         self.status.code = code
+        self.status.file = Path(label).name if label.endswith(".py") else "program.py"
         dwell = dwell_lines(self.status.flow)
         judge = judge_lines(self.status.flow)
 

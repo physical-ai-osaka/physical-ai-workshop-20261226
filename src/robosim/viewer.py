@@ -95,6 +95,10 @@ svg.flow text.lab{font-size:12px;fill:#6b7280}
 .act .res{font-weight:600;color:var(--navy)}.act .res.ng{color:var(--red)}
 .act .rule{color:#777;font-size:12px}
 .cams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.codeHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.codeHead h2{margin:0 auto 0 0}
+.codeHead button{font:inherit;font-size:13px;padding:5px 12px;border:1px solid var(--navy);border-radius:5px;background:#fff;color:var(--navy);cursor:pointer}
+.codeHead button:hover:enabled{background:var(--soft)}.codeHead button:disabled{border-color:var(--line);color:#8a8f99;cursor:default}
+#codeMsg{flex-basis:100%;font-size:13px;color:#555}#codeMsg:empty{display:none}
 .cams figure{margin:0}.cams figcaption{font-size:12px;color:#666;margin-top:2px;text-align:center}
 pre{background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px;white-space:pre-wrap;max-height:70px;overflow:auto;font-size:13px;margin:0}
 </style></head><body><main>
@@ -114,7 +118,10 @@ pre{background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px;
   <div class="panel" id="tree"><h2>ルールの流れ図</h2><div id="nowBar"></div><div id="treeBody">プログラムを実行すると、ここに流れ図が出ます</div></div>
 </div>
 <div class="right">
-  <div class="panel" id="codeP"><h2>プログラム</h2><div id="code"></div></div>
+  <div class="panel" id="codeP"><div class="codeHead"><h2>プログラム</h2>
+    <button id="saveBtn" disabled title="最後に走らせたプログラムを .py ファイルとして保存する">ファイルに保存</button>
+    <button id="copyBtn" disabled title="最後に走らせたプログラムの文字を全部コピーする">コピー</button>
+    <span id="codeMsg" role="status"></span></div><div id="code"></div></div>
 </div>
 </main><script>
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -240,6 +247,18 @@ function collect(n){
   if (n.kind === 'rule'){ const r = RES[n.name] || (RES[n.name] = {ok: 0, fail: 0, last: ''}); r.ok += n.ok || 0; r.fail += n.fail || 0; if (n.last) r.last = n.last; }
   (n.children || []).forEach(collect);
 }
+let CODE = '', FILE = 'program.py', msgTimer = 0;
+function codeMsg(t){ const m = document.getElementById('codeMsg'); m.textContent = t; clearTimeout(msgTimer); msgTimer = setTimeout(() => { m.textContent = ''; }, 6000); }
+document.getElementById('saveBtn').onclick = () => {
+  const a = document.createElement('a'), url = URL.createObjectURL(new Blob([CODE], {type: 'text/x-python'}));
+  a.href = url; a.download = FILE; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  codeMsg(`${FILE} をダウンロードしました`);
+};
+document.getElementById('copyBtn').onclick = async () => {
+  try{ await navigator.clipboard.writeText(CODE); codeMsg('プログラムを全部コピーしました'); }
+  catch(e){ codeMsg('コピーできませんでした。「ファイルに保存」を使ってください'); }
+};
 let lastTree = '', lastActs = '', lastCode = '';
 async function tick(){
   try{
@@ -256,6 +275,8 @@ async function tick(){
     const run = (tr.actions || []).filter(a => a.state === 'running').pop();
     STAGE = run ? (run.stage || '') : ''; JUDGE = !!tr.judging;
     document.getElementById('nowBar').textContent = run ? 'いま: ' + run.text + (STAGE ? ' ― ' + STAGE : '') : (s.running ? (JUDGE ? 'いま: 結果を確かめている' : 'いま: 次にすることを決めている') : '');
+    CODE = s.code || ''; FILE = s.file || 'program.py';
+    document.getElementById('saveBtn').disabled = document.getElementById('copyBtn').disabled = !CODE;
     const cur = LINES[LINES.length - 1];
     const ch = (s.code || '').split('\\n').map((t, i) => {
       const k = t.indexOf('#');
