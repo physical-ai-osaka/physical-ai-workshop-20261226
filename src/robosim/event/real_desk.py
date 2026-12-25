@@ -75,13 +75,14 @@ def _jitter(rng):
 
 
 # お菓子を置く所: 机の上の、腕の届く所（動ける範囲より少し内側）。箱から GAP 以上、腕の台座のそばは避ける
-AREA = ((0.08, 0.45), (-0.45, 0.45))  # 12/26: 個数を増やすため、土台の左右の手前側（x 8〜15cm）にも置く
-# 12/25 夕: お菓子は、土台から REACH_R の円の中に置く（どの向きのグリッパでも、机の近くで届く所。arm1 の実機の IK で
-# z 5cm が 50cm、z 12cm が 46cm）。それまでは前 19〜43cm・左右 ±27cm の四角で、お菓子 15 個は入らなかった
-REACH_R = 0.47      # 12/26: 個数を増やすため 45 → 47cm（2 箱の課題と同じ。実機 arm1 は机の面で 48cm まで届く）
+AREA = ((0.05, 0.47), (-0.47, 0.47))  # 12/26: 外側まで広く置く。お菓子の端がここ（テープの枠の内側）に収まる
+# お菓子の真ん中は、土台から REACH_R の円の中（アームが届く所）。48cm は、シミュレータの両アームで、机の近く（z 1〜5cm）なら
+# グリッパがどの向きでも届く（z 10cm では arm1 の 14% の向き、z 14cm では半分ほどが届かないので、遠い物には低めに近づく）
+REACH_R = 0.48
 GAP = 0.05          # 箱の壁の外側から、お菓子のいちばん近い所まで
 # 箱が 2 つ（collect_sort）のときは、机の空きが減るので少し詰める（30 回のうち 30 回置ける。0.05/0.45 では 0 回）
-GAP_TWO, REACH_R_TWO = 0.03, 0.47
+GAP_TWO, REACH_R_TWO = 0.03, 0.48
+APART = 0.025       # お菓子どうしの間（12/26: 1cm ではとなりの物に指が当たりやすかった）
 WALL_T = 0.008      # 箱の壁の厚み
 ARM_ZONE = (0.25, 0.12)  # x がこれより小さく、|y| がこれより小さい所は、腕の台座のそば（上のカメラでも数えない）
 
@@ -106,7 +107,7 @@ def _rect_hit(a, b, margin):
 
 
 def _scatter_around_box(rng, kinds, boxes=("blue_box",)):
-    """箱のまわりに、重ならないように 1 つずつ置く（お菓子どうしは 1cm 以上あける。向きを決めた長方形で調べる）。"""
+    """箱のまわりに、重ならないように 1 つずつ置く（お菓子どうしは APART 以上あける。向きを決めた長方形で調べる）。"""
     rects = [(T.BOXES[b]["pos"], T.box_half(b)) for b in boxes]
     gap, reach = (GAP, REACH_R) if len(boxes) < 2 else (GAP_TWO, REACH_R_TWO)
     # 12/25 夕: 大きい物から置く（15 個だと、小さい物を先に散らすと大きい袋の入る所が無くなる）。返す順は kinds のまま
@@ -125,9 +126,9 @@ def _scatter_around_box(rng, kinds, boxes=("blue_box",)):
                     continue
                 if x < ARM_ZONE[0] + ex and abs(y) < ARM_ZONE[1] + ey:
                     continue
-                if np.hypot(x, y) + r > reach:  # お菓子のいちばん遠い端まで、円の中
+                if np.hypot(x, y) > reach or x - ex < 0.035 or x + ex > AREA[0][1] or abs(y) + ey > AREA[1][1]:
                     continue
-                if any(_rect_hit(((x, y), yaw, r, w), q, 0.01) for q in placed):
+                if any(_rect_hit(((x, y), yaw, r, w), q, APART) for q in placed):
                     continue
                 placed.append(((x, y), yaw, r, w))
                 break
