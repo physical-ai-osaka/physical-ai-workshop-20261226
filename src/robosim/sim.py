@@ -361,17 +361,17 @@ class Sim:
 
     @staticmethod
     def _dm_shape(spec: mujoco.MjSpec) -> None:
-        """アーム2（DM）のとき、アームの形を DM のものに替える（URDF は RS のまま。つかむ指の当たり判定も RS のまま）。"""
+        """アーム2（DM）のとき、土台と腕の形を DM のものに替える。手先は RS のまま（実機の写真で、アーム1 と同じグリッパが付いている）。"""
         from . import arms
         table = ARM_URDF.parent / "dm_parts.json"
         if not arms.get().get("dm_shape") or not table.exists():
             return
         for geom in list(spec.geoms):
-            if geom.meshname in ("pla_left", "pla_right"):
-                geom.group = 3  # 描かない当たり判定として残す
-            elif geom.type == mujoco.mjtGeom.mjGEOM_MESH:
+            if geom.type == mujoco.mjtGeom.mjGEOM_MESH and not geom.parent.name.startswith("gripper"):
                 spec.delete(geom)
         for part in json.loads(table.read_text(encoding="utf-8")):
+            if part["body"].startswith("gripper"):
+                continue
             name = part["file"].rsplit(".", 1)[0]
             mesh = spec.add_mesh(name=name, file=part["file"])
             mesh.inertia = mujoco.mjtMeshInertia.mjMESH_INERTIA_SHELL

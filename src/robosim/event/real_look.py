@@ -110,6 +110,39 @@ def _mesh_manifest(kind):
                 if not q.get("textures"):
                     q["rgba"] = _photo_mean(top["textures"][ti])
                     q["name"] = "%s%d" % (q["name"], ti)  # 番号ごとに別の色（同じ名前だと最初の色が使い回される）
+    return _tint(kind, man)
+
+
+# 12/26: 実機の写真（arm1 の上のカメラと手のカメラ）で測った明るさに合わせる、お菓子ごとの掛け算（赤・緑・青）。
+# お菓子の絵は明るめに作ってあったので、そのままだと実物の 1.2〜1.8 倍明るく写った。tirol と chocoball は写真が無く、似た物からの見立て
+TINT = {
+    "chucan": (0.62, 0.53, 0.54),
+    "kitkat": (1.01, 0.84, 0.89),
+    "arare": (0.6, 0.5, 0.42),
+    "happyturn": (0.74, 0.61, 0.59),
+    "hichew": (0.53, 0.47, 0.47),
+    "jelly": (0.52, 0.49, 0.63),
+    "okaki": (0.61, 0.5, 0.48),
+    "browntwist": (0.87, 0.95, 1.1),
+    "thunder": (0.8, 0.84, 0.83),
+    "bakauke": (0.51, 0.42, 0.43),
+    "alphabet": (0.42, 0.44, 0.58),
+    "vc3000": (0.84, 0.82, 0.76),
+    "caramel": (0.79, 0.76, 0.81),
+    "norip": (0.85, 0.89, 1.01),
+    "tirol": (0.85, 0.82, 0.8),
+    "chocoball": (0.84, 0.82, 0.76),
+}
+YELLOW = (0.64, 0.59, 0.99)  # アームの黄緑の部品の色の掛け算
+
+
+def _tint(kind, man):
+    t = TINT.get(kind)
+    for p in man["parts"] if t else ():
+        c = p.get("rgba", [1, 1, 1, 1])
+        lum = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+        if (c[3] >= 0.99 or (c[3] >= 0.6 and p.get("textures"))) and (p.get("textures") or lum >= 0.35):  # 透明な袋・光の筋・もとから黒い所はそのまま
+            p["rgba"] = [c[i] * t[i] for i in range(3)] + [c[3]]
     return man
 
 
@@ -160,16 +193,21 @@ V.attach = attach
 CLEAR_WALL = [0.90, 0.93, 0.95, 0.16]  # 乳白色の半透明。12/25: 0.3 では実機より白すぎた（実機は壁の向こうの机がはっきり見える）
 CLEAR_LIP = [0.93, 0.95, 0.97, 0.14]  # 12/25: 0.25 は上から見た縁が実機より白く太かった
 CLEAR_RIB = [0.93, 0.95, 0.97, 0.14]  # 底の格子: 実機はうっすら白い線
+WALL_GLOW = float(E("RL_WALL_GLOW", "0.22"))  # 壁とふちの、光が当たらなくても見える明るさ
 _style = V.style_box
 
 
-def _arc(body, c, r_in, r_out, a0, z, hh, rgba, n=8, **kw):
+def _arc(body, c, r_in, r_out, a0, z, hh, rgba, n=8, name="lip", **kw):
     """四分の一の輪（扇形のふち）を、小さな板を弧に並べて作る。c は弧の中心、a0 は始まりの角度 [度]。"""
     rm, w = (r_in + r_out) / 2, (r_out - r_in) / 2
     da = math.radians(90 / n)
     for i in range(n):
         a = math.radians(a0) + da * (i + 0.5)
-        body.add_geom(name=_lip_name(), type=mujoco.mjtGeom.mjGEOM_BOX, size=[w, rm * math.tan(da / 2) * 1.08 + 0.0003, hh],
+        if rgba is not None:
+            kw["rgba"] = rgba
+        if name:
+            kw["name"] = _lip_name()
+        body.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, size=[w, rm * math.tan(da / 2) * 1.08 + 0.0003, hh],
                       pos=[c[0] + rm * math.cos(a), c[1] + rm * math.sin(a), z],
                       quat=[math.cos(a / 2), 0, 0, math.sin(a / 2)], rgba=rgba, **kw)
 
@@ -184,26 +222,38 @@ def _lip_name():
 
 
 QUAD = {(1, 1): 0, (-1, 1): 90, (-1, -1): 180, (1, -1): 270}  # 角ごとの、弧の始まりの角度
+BOX_R = 0.022  # 上のふちの外側の、角の丸みの半径（12/26: 実機の上のカメラの写真から）
+
+
+def _box_material(spec, name, rgba, emission):
+    """光の当たらない壁も、実物のように白っぽく見せる（乳白色の樹脂は、中で光が散って暗くならない）。"""
+    if not any(m.name == name for m in spec.materials):
+        spec.add_material(name=name, rgba=rgba, emission=emission, specular=0.3, shininess=0.5)
+    return name
 
 
 def style_box(spec, body, name, b, hx, hy, wall, t, geoms):
     if not _on["v"]:
         return _style(spec, body, name, b, hx, hy, wall, t, geoms)
     floor, *walls = geoms
-    if not any(m.name == "box_floor" for m in spec.materials):
-        looks.add_material(spec, "box_floor", Image.open(os.path.join(ASSETS, "box_floor.png")).convert("RGB"),
-                           specular=0.5, shininess=0.7)
     floor.rgba = [0.97, 0.98, 1.0, 0.12]  # 12/25: 0.3 は白すぎた。 底は乳白色で、机より少し明るく見える。格子は下のリブだけ（12/24 夜の実機の写真）
     for g in walls:
-        g.rgba = CLEAR_WALL
+        g.group = 3  # 当たり判定は四角いまま（描かない）。描くのは下の、角の丸い壁
     look = dict(contype=0, conaffinity=0, mass=0, group=1)
-    bx, cyl = mujoco.mjtGeom.mjGEOM_BOX, mujoco.mjtGeom.mjGEOM_CYLINDER
+    side = dict(look, material=_box_material(spec, "box_wall", CLEAR_WALL, WALL_GLOW))
+    rim = dict(look, material=_box_material(spec, "box_lip", CLEAR_LIP, WALL_GLOW))
+    bx = mujoco.mjtGeom.mjGEOM_BOX
     lip, lh = 0.006, 0.0015
-    for (sx, sy), a0 in QUAD.items():  # ふちの角: 外へ張り出した、四分の一の丸み
-        _arc(body, (sx * (hx + t), sy * (hy + t)), 0.0005, t + lip, a0, wall - lh, lh, CLEAR_LIP, **look)
+    r_in, r_wall = BOX_R - lip - 2 * t, BOX_R - lip  # 壁の内側と外側の、角の丸み
+    fx, fy = hx - r_in, hy - r_in                # 角の丸みを除いた、まっすぐな所の半分
+    for (sx, sy), a0 in QUAD.items():
+        _arc(body, (sx * fx, sy * fy), r_in, r_wall, a0, wall / 2, wall / 2, None, name=None, **side)
+        _arc(body, (sx * fx, sy * fy), r_in, BOX_R, a0, wall - lh, lh, None, **rim)
     for s in (1, -1):
-        body.add_geom(name=_lip_name(), type=bx, size=[hx + t, t + lip / 2, lh], pos=[0, s * (hy + t + lip / 2), wall - lh], rgba=CLEAR_LIP, **look)
-        body.add_geom(name=_lip_name(), type=bx, size=[t + lip / 2, hy + t, lh], pos=[s * (hx + t + lip / 2), 0, wall - lh], rgba=CLEAR_LIP, **look)
+        body.add_geom(type=bx, size=[fx, t, wall / 2], pos=[0, s * (hy + t), wall / 2], **side)
+        body.add_geom(type=bx, size=[t, fy, wall / 2], pos=[s * (hx + t), 0, wall / 2], **side)
+        body.add_geom(name=_lip_name(), type=bx, size=[fx, t + lip / 2, lh], pos=[0, s * (hy + t + lip / 2), wall - lh], **rim)
+        body.add_geom(name=_lip_name(), type=bx, size=[t + lip / 2, fy, lh], pos=[s * (hx + t + lip / 2), 0, wall - lh], **rim)
     for k in (-0.6, -0.2, 0.2, 0.6):  # 底の格子のリブ（見た目だけ）: 実物は 5×5 のます目
         body.add_geom(type=bx, size=[hx, 0.0012, 0.0015], pos=[0, k * hy, 0.0035], rgba=CLEAR_RIB, **look)
         body.add_geom(type=bx, size=[0.0012, hy, 0.0015], pos=[k * hx, 0, 0.0035], rgba=CLEAR_RIB, **look)
@@ -241,6 +291,10 @@ def build(self, spec, rng):
                 m.texrepeat = [DESK_REPEAT, DESK_REPEAT]  # 木目の細かさを実物に（1枚 ≈ 6.6cm）
         names = _build(self, spec, rng)
         _add_tape(spec)
+        for g in spec.geoms:  # アームの黄緑の部品: 実機の写真は、もっと落ち着いた色（12/26）
+            r, gr, bl, al = g.rgba
+            if g.parent.name.startswith(("link", "gripper")) and r > 0.6 and gr > 0.7 and bl < 0.3:
+                g.rgba = [r * YELLOW[0], gr * YELLOW[1], bl * YELLOW[2], al]
         # 実機の机のコンテナは青い箱の1つだけ（12/24）。空の箱は置かない
         return names
     finally:
