@@ -459,10 +459,10 @@ for _k, _v in _NS.KINDS.items():
     SIDE[_k] = _v["side"]
 # 机に置くお菓子と数（RL_ITEMS で変えられる。例: "hichew:3,chocoball:3,tirol:3,bakauke:2,chucan:2"）
 # 12/26: 16 種類を作った。回ごと（seed ごと）に PICK の範囲で個数を決め、16 種類から選んで置く（同じ種類は 2 個まで）。
-# 1 箱では 16 個まで必ず、17 個もほぼ置ける（18 個は半分ほど失敗）。置けなければ 1 個ずつ減らす
+# 1 箱では 22 個まで置ける（24 個は 10 回に 2 回失敗）。置けなければ 1 個ずつ減らす
 # RL_ITEMS を指定したときは、選ばずに全部置く
-PICK = (14, 17)
-PICK_TWO = (12, 13)  # 箱が 2 つの課題は、机がせまいので少なく
+PICK = (18, 22)
+PICK_TWO = (14, 16)  # 箱が 2 つの課題は、机がせまいので少なく
 ITEMS = [(k, int(n)) for k, n in (p.split(":") for p in os.environ.get(
     "RL_ITEMS", "hichew:1,chocoball:1,tirol:1,norip:1,kitkat:1,caramel:1,alphabet:1,happyturn:1,thunder:1,jelly:1,"
                 "vc3000:1,arare:1,browntwist:1,okaki:1,bakauke:1,chucan:1").split(","))]
