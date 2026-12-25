@@ -7,7 +7,7 @@
 """
 import numpy as np
 
-from robosim import api
+from robosim import api, arms
 from robosim.sim import RobotError
 
 from . import basic
@@ -36,7 +36,7 @@ def overhead_camera(self, why: str = "") -> dict:
         robot._wait(SETTLE_S)
         s = self._sim
         color, depth, T = basic.shoot_real(s, "overhead")
-        robot._wait(SHOOT_S)
+        robot._wait(float(arms.get().get("overhead_shoot_s", SHOOT_S)))  # アームごと（arm2 はカメラを開いたまま）
         c = s.cams["overhead"]
         K = np.array([[c["fx"], 0.0, c["cx"]], [0.0, c["fy"], c["cy"]], [0.0, 0.0, 1.0]])
         return dict(color=color, depth=depth, K=K, T_base_cam=T)

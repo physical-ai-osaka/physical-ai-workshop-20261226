@@ -240,6 +240,7 @@ def build(self, spec, rng):
                 m.reflectance, m.specular, m.shininess = 0.0, 0.05, 0.1
                 m.texrepeat = [DESK_REPEAT, DESK_REPEAT]  # 木目の細かさを実物に（1枚 ≈ 6.6cm）
         names = _build(self, spec, rng)
+        _add_tape(spec)
         # 実機の机のコンテナは青い箱の1つだけ（12/24）。空の箱は置かない
         return names
     finally:
@@ -247,6 +248,45 @@ def build(self, spec, rng):
 
 
 R.RealTask.build = build
+
+# ---- 机の緑のテープ（12/25 夜: 実機の机に貼った、作業する所の枠と、箱を置く所の十字。アームごとに少し違う → arms.py の tape）
+TAPE_RGBA = [float(v) for v in E("RL_TAPE", "0.50,0.49,0.40").split(",")] + [1.0]  # 薄い緑のマスキングテープ。arm2 の上のカメラで実機 RGB 123,164,121、シミュ 122,158,123 になるように合わせた
+TAPE_H = 0.00015  # 厚さの半分（見た目だけ。当たり判定なし）
+
+
+def _strip(spec, name, p0, p1, width):
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    half = math.hypot(dx, dy) / 2
+    if half < 1e-4:
+        return
+    a = math.atan2(dy, dx)
+    spec.worldbody.add_geom(name=name, type=mujoco.mjtGeom.mjGEOM_BOX, size=[half + width / 2, width / 2, TAPE_H],
+                            pos=[(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, TAPE_H],
+                            quat=[math.cos(a / 2), 0, 0, math.sin(a / 2)], rgba=TAPE_RGBA,
+                            contype=0, conaffinity=0, group=1)
+
+
+def _add_tape(spec):
+    from robosim import arms
+    t = arms.get().get("tape")
+    if not t:
+        return
+    c, w = t["corners"], t["width"]
+    for i in range(4):
+        p0, p1 = c[i], c[(i + 1) % 4]
+        if i == 2 and t.get("near_gap"):  # 手前の辺（手前右 → 手前左）は、土台の所で切れている
+            g0, g1 = t["near_gap"]
+            def at(yv, p0=p0, p1=p1):
+                f = (yv - p0[1]) / (p1[1] - p0[1])
+                return (p0[0] + f * (p1[0] - p0[0]), yv)
+            _strip(spec, "tape_near_r", p0, at(g0), w)
+            _strip(spec, "tape_near_l", at(g1), p1, w)
+            continue
+        _strip(spec, "tape_%d" % i, p0, p1, w)
+    if t.get("plus"):
+        q = t["plus"]; (cx, cy), pw = q["center"], q["width"]
+        _strip(spec, "tape_plus_x", (cx - q["len_x"] / 2 + pw / 2, cy), (cx + q["len_x"] / 2 - pw / 2, cy), pw)
+        _strip(spec, "tape_plus_y", (cx, cy - q["len_y"] / 2 + pw / 2), (cx, cy + q["len_y"] / 2 - pw / 2), pw)
 
 # ---- カメラごとの色の効き（実機の D435i と D405 で、同じ机が少し違う色に写る。写真の机の色の平均で合わせた）
 from robosim import cameras as _C  # noqa: E402
