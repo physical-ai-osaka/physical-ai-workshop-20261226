@@ -85,6 +85,7 @@ FRAME_W, FRAME_H = 640, 480  # CPU で描く PC（LIBGL_ALWAYS_SOFTWARE）の画
 VIEW_W, VIEW_H = 1280, 960  # GPU で描く PC の画面の大きさ。ROBOSIM_VIEW=幅x高さ で変えられる
 CAM_VIEW_W, CAM_VIEW_H = 640, 360  # 画面に出す、上のカメラ・手のカメラの映像（実物と同じ 16:9）
 CAM_VIEW_NAMES = ("overhead", "hand")
+CATCH_UP = 0.3   # 画面の速さが実時間より遅れたとき、早送りで追いつく分の上限 [s]
 DRAW_REST = 1.5  # 画面の絵を描いたら、かかった時間のこの倍は描かずに計算を進める（描くのが遅い PC で、計算が止まらないように）
 
 
@@ -198,6 +199,8 @@ class Sim:
         self.cam_frame_id: dict[str, int] = {}
         self.cam_wanted: dict[str, float] = {}
         self._cam_renderer: mujoco.Renderer | None = None
+        self._pace_t0 = 0.0  # 画面の速さをそろえるための、始まりの時刻
+        self._spare = False  # 計算が実時間より先に進んでいるか
         self._draw_next = 0.0  # 次に画面の絵を描いてよい時刻
         self._draw_turn = 0
         self._drew_main = False
@@ -465,7 +468,7 @@ class Sim:
         d.ctrl[self._fin_u] = FINGER_MAX
         mujoco.mj_forward(m, d)
         self._pos_cmd = READY_POS.copy()
-        self._t0_wall = time.perf_counter()
+        self._t0_wall = self._pace_t0 = time.perf_counter()
         self._t0_epoch = time.time()
         self._last_frame_wall = 0.0
         self._next_strip = 0.0
@@ -586,7 +589,12 @@ class Sim:
         if wall > WALL_LIMIT and not getattr(self, "_finishing", False):
             raise _Stop(f"実行に {WALL_LIMIT:.0f} 秒以上かかったので止めました")
         if self.speed > 0:
-            ahead = d.time / self.speed - wall
+            # 速さをそろえる。写真を撮る計算などで遅れても、早送りで追いつくのは CATCH_UP 秒ぶんまで
+            now = time.perf_counter()
+            ahead = d.time / self.speed - (now - self._pace_t0)
+            if ahead < -CATCH_UP:
+                self._pace_t0 = now - d.time / self.speed - CATCH_UP
+            self._spare = ahead > 0
             if ahead > 0:
                 time.sleep(min(ahead, 0.05))
         self.status.sim_time = float(d.time)
@@ -628,7 +636,7 @@ class Sim:
                 self._draw_cam(n)
         self._last_frame_wall = now
         end = time.perf_counter()
-        self._draw_next = end + DRAW_REST * (end - now)
+        self._draw_next = end + (0.3 if self._spare else DRAW_REST) * (end - now)  # 計算に余裕があれば、休まず細かく描く
 
     def _push_main(self) -> None:
         self._last_image = self._render()
@@ -828,6 +836,7 @@ class Sim:
                 pause = 0.7 / max(self.speed, 1.0)
                 time.sleep(pause)
                 self._t0_wall += pause
+                self._pace_t0 += pause
                 self.trace.judging = False
 
         self.trace.after_action = after_action
@@ -839,6 +848,7 @@ class Sim:
                     pause = 0.7 / max(self.speed, 1.0)
                     time.sleep(pause)
                     self._t0_wall += pause
+                    self._pace_t0 += pause
             return on_line
 
         def on_call(frame, event, arg):
@@ -873,7 +883,7 @@ class Sim:
         self.trace.finish(ok)
         try:
             self._cancel.clear()
-            self._t0_wall = time.perf_counter() - self.data.time / self.speed if self.speed > 0 else time.perf_counter()
+            self._pace_t0 = self._t0_wall = time.perf_counter() - self.data.time / self.speed if self.speed > 0 else time.perf_counter()
             self._settle(0.5)
         except _Stop:
             pass

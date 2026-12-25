@@ -6,6 +6,7 @@ run_program・evaluate はすぐ戻り、シミュレータは裏で走る。進
 
 from __future__ import annotations
 
+import os
 import random
 import threading
 import time
@@ -27,7 +28,7 @@ _lock = threading.Lock()
 def _get() -> Sim:
     global _sim, _url
     if _sim is None:
-        _sim = Sim(speed=3.0)
+        _sim = Sim(speed=float(os.environ.get("ROBOSIM_SPEED", "1")))  # 画面で見る速さ（実時間の何倍か）。1 = 実機と同じ速さ
         _sim.reset("collect_real", 0)
         _url = start_viewer(_sim)
     return _sim
@@ -143,7 +144,7 @@ def run_program(path: str, task: str = "") -> str:
         return out
 
     return _start("run", str(path), work) or (
-        f"{path} を走らせ始めました。シミュレーションの中で最長 {_limit():.0f} 秒かかります。\n"
+        f"{path} を走らせ始めました。実際の時間でも同じくらい（最長 {_limit():.0f} 秒ほど）かかります。\n"
         f"進み具合と結果は run_status で見られます（wait 秒だけ待ってから答えさせることもできる）。止めるときは stop_run。\n"
         f"人が見る画面: {_url}")
 
