@@ -458,9 +458,11 @@ for _k, _v in _NS.KINDS.items():
                        colors=_v["colors"], parts=[], wrap=True)
     SIDE[_k] = _v["side"]
 # 机に置くお菓子と数（RL_ITEMS で変えられる。例: "hichew:3,chocoball:3,tirol:3,bakauke:2,chucan:2"）
-# 12/26: 16 種類を作った。全部は机に置けない（15 個以上だと、置けない配置が出る）ので、回ごと（seed ごと）に PICK 種類を選んで 1 つずつ置く。
+# 12/26: 16 種類を作った。回ごと（seed ごと）に PICK の範囲で個数を決め、16 種類から選んで置く（同じ種類は 2 個まで）。
+# 1 箱では 16 個まで必ず、17 個もほぼ置ける（18 個は半分ほど失敗）。置けなければ 1 個ずつ減らす
 # RL_ITEMS を指定したときは、選ばずに全部置く
-PICK = 13
+PICK = (14, 17)
+PICK_TWO = (12, 13)  # 箱が 2 つの課題は、机がせまいので少なく
 ITEMS = [(k, int(n)) for k, n in (p.split(":") for p in os.environ.get(
     "RL_ITEMS", "hichew:1,chocoball:1,tirol:1,norip:1,kitkat:1,caramel:1,alphabet:1,happyturn:1,thunder:1,jelly:1,"
                 "vc3000:1,arare:1,browntwist:1,okaki:1,bakauke:1,chucan:1").split(","))]
@@ -481,4 +483,4 @@ T.TASKS["collect_sort"] = _replace(
                 "右の箱（other_box）にチョコ以外。正しい箱に入れたら 1 個 +1 点、反対の箱は 1 個 -1 点、机に残すと 0 点。",
     items=list(_task.items), rule={k: ("choco_box" if k in CHOCO else "other_box") for k in set(_task.items)},
     extra=dict(_task.extra, penalty=True, boxes=["choco_box", "other_box"],
-               **({"pick": PICK - 1} if "pick" in _task.extra else {})))  # 箱が 2 つで机がせまいので、1 つ少なく
+               **({"pick": PICK_TWO} if "pick" in _task.extra else {})))

@@ -78,7 +78,7 @@ def _jitter(rng):
 AREA = ((0.15, 0.45), (-0.40, 0.40))
 # 12/25 夕: お菓子は、土台から REACH_R の円の中に置く（どの向きのグリッパでも、机の近くで届く所。arm1 の実機の IK で
 # z 5cm が 50cm、z 12cm が 46cm）。それまでは前 19〜43cm・左右 ±27cm の四角で、お菓子 15 個は入らなかった
-REACH_R = 0.45
+REACH_R = 0.47      # 12/26: 個数を増やすため 45 → 47cm（2 箱の課題と同じ。実機 arm1 は机の面で 48cm まで届く）
 GAP = 0.05          # 箱の壁の外側から、お菓子のいちばん近い所まで
 # 箱が 2 つ（collect_sort）のときは、机の空きが減るので少し詰める（30 回のうち 30 回置ける。0.05/0.45 では 0 回）
 GAP_TWO, REACH_R_TWO = 0.03, 0.47
@@ -142,13 +142,14 @@ def _scatter_around_box(rng, kinds, boxes=("blue_box",)):
 
 
 def _pick(rng, items, n):
-    """回ごとに置くお菓子を n 個選ぶ（並びの順は変えない）。大きい 4 種類からは 2 つだけ（全部だと机に置けない配置が出る）。"""
+    """回ごとに置くお菓子を n 個選ぶ（並びの順は変えない）。大きい 4 種類からは 2 つだけ（全部だと机に置けない配置が出る）。
+    ほかの種類は、同じ物が 2 個まで出る（実機の机にも、同じお菓子が 2 個あることがある）。"""
     items = list(items)
-    if not n or n >= len(items):
+    if not n:
         return items
     order = sorted(range(len(items)), key=lambda i: -np.prod(_foot(items[i])))
     big, small = order[:4], order[4:]
-    return [items[i] for i in sorted([*rng.choice(big, 2, replace=False), *rng.choice(small, n - 2, replace=False)])]
+    return [items[i] for i in sorted([*rng.choice(big, 2, replace=False), *rng.choice(small * 2, n - 2, replace=False)])]
 
 
 class RealTask(T.Task):
@@ -157,6 +158,8 @@ class RealTask(T.Task):
         for box in self.boxes:
             T._add_box(spec, box)
         n = self.extra.get("pick")
+        if n:  # (いちばん少ない数, 多い数) から、回ごとに決める
+            n = int(rng.integers(n[0], n[1] + 1))
         while True:
             items = _pick(rng, self.items, n)
             try:
