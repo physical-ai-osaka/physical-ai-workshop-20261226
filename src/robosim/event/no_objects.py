@@ -49,7 +49,7 @@ def _no_objects(self, *a, **k):
 
 def _no_boxes(self, *a, **k):  # 12/25: 箱の場所も渡さない。上のカメラの写真から見つける
     raise RobotError("scene.boxes() はこの課題では使えません。箱の場所も、scene.overhead_camera() の写真（深さ）から"
-                     "自分で見つけてください（箱は高さ 8.7cm の半透明のミニコンテナ）")
+                     "自分で見つけてください（箱は高さ 8.0cm の半透明のミニコンテナ）")
 
 
 api.Scene.overhead_camera = overhead_camera
