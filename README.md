@@ -28,7 +28,7 @@ Linux で GPU のドライバが入った PC は、MuJoCo の描画が固まる�
 
 ## 使い方（Claude Code から）
 
-まず取ってくる: `git clone https://github.com/physicalaiosaka-sketch/physical-ai-workshop-20261226.git` → `cd physical-ai-workshop-20261226`（GitHub のログインは要らない）
+まず取ってくる: `git clone https://github.com/physical-ai-osaka/physical-ai-workshop-20261226.git` → `cd physical-ai-workshop-20261226`（GitHub のログインは要らない）
 
 0. はじめての PC では `uv run robosim setup` を一度だけ実行する（アームのモデルを取ってくる。下の「アームのモデルについて」）。
    続けて、本番で使うアームを `uv run robosim arm arm1`（チーム1〜4）か `uv run robosim arm arm2`（チーム5〜8）で選ぶ。上のカメラの付き方と指の開ける幅（アーム1 約 77mm、アーム2 約 55mm）が本番のアームに合う
