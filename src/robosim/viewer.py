@@ -264,7 +264,7 @@ async function tick(){
   try{
     const s = await (await fetch('/status')).json();
     const sc = s.score || {};
-    document.getElementById('score').textContent = sc.count !== undefined ? `箱に ${sc.count} 個` : sc.total ? `${sc.correct} / ${sc.total} 個` : '-';
+    document.getElementById('score').textContent = sc.text ? sc.text : sc.count !== undefined ? `箱に ${sc.count} 個` : sc.total ? `${sc.correct} / ${sc.total} 個` : '-';
     document.getElementById('detail').textContent = sc.detail || '';
     document.getElementById('msg').textContent = s.message;
     document.getElementById('task').textContent = s.task ? `課題: ${s.task}（配置 ${s.seed}）` : '';

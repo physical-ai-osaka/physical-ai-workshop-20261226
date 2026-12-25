@@ -5,7 +5,7 @@
 - scene.boxes() の position は「ここで放せば入る点」（実機と同じ値）。箱の真ん中は inner_center に入れる
 - 置き方（12/24 に変更）: トレイは使わない。箱を机の真ん中（腕の正面）に置き、お菓子は箱のまわりの机の上に、
   箱から 5cm 以上離してばらまく
-- 毎回ばらつく所: お菓子の場所と向き、箱の場所（十字のテープの真上 ±5mm。2 箱の課題は ±4cm）（シードで変わる）
+- 毎回ばらつく所: お菓子の場所と向き、箱の場所（十字のテープの真上 ±5mm）（シードで変わる）
 - 上のカメラのずれ（hard_sim_patch と同じ: 1.5cm の決まった向き＋物ごと 0.6cm、向き 8 度）
 - 速さ（12/25 に関節 0.3 rad/s へ上げ、区切らずに 1 回で動かすようにした arm2 で測り直した）: 1 回の move_to は
   止まって直すまでの 3 秒＋手先 0.13 m/s（10cm で 4 秒、35cm で 5 秒、40cm で 6 秒）
@@ -32,10 +32,10 @@ REAL_BOXES = {  # 中心 x, y、内側の半分 x, y、壁の高さ、放す点 
     "blue_box": ((0.40, 0.0), (0.073, 0.058), 0.080, (0.39, 0.0)),
     # 上の縁の外側は 142×170mm（12/24 夜の実機の手のカメラ2か所と上の色の写真で測った）。内寸 11.6×14.6 に壁 8mm・つば 6mm で 144×174mm
     "green_box": ((0.37, -0.321), (0.058, 0.073), 0.080, (0.33, -0.29)),
-    # 12/25 夜: 早く終わったチームの次の課題 collect_sort。同じミニコンテナを 2 つ、机の真ん中に左右に並べる
-    # （外形 14.4×17.4cm、長い辺が左右。真ん中どうし 20cm で、間が約 2.6cm）。左にチョコ、右にチョコ以外
-    "choco_box": ((0.33, 0.10), (0.058, 0.073), 0.080, (0.32, 0.10)),
-    "other_box": ((0.33, -0.10), (0.058, 0.073), 0.080, (0.32, -0.10)),
+    # 早く終わったチームの次の課題 collect_sort。同じミニコンテナを 2 つ、机の十字のテープを中心に左右に並べる
+    # （12/26: 1 箱のときと同じ、長い辺が前後の向き。外形の幅 14.4cm、真ん中どうし 15cm で、間は約 6mm）。左にチョコ、右にチョコ以外
+    "choco_box": ((0.40, 0.075), (0.073, 0.058), 0.080, (0.39, 0.075)),
+    "other_box": ((0.40, -0.075), (0.073, 0.058), 0.080, (0.39, -0.075)),
 }
 T.BOXES["choco_box"] = dict(T.BOXES["blue_box"], label="左の箱（チョコ）")
 T.BOXES["other_box"] = dict(T.BOXES["blue_box"], label="右の箱（チョコ以外）")
@@ -47,30 +47,28 @@ for n, (c, h, w, _d) in REAL_BOXES.items():
     T.BOXES[n] = dict(T.BOXES[n], pos=c, half=h, wall=w)
 
 # 当日は係の人が手で並べ直すので、毎回ばらつく所もシードで変える
-SHIFT_BOX = 0.04    # 2 箱の課題の、箱の場所 ±4cm（放す点も一緒に動く）
-SHIFT_ON_PLUS = 0.005  # 箱が 1 つの課題: 箱は机の緑の十字の真上に置く。係の人が手で置くばらつき ±5mm
+SHIFT_ON_PLUS = 0.005  # 箱は机の緑の十字の真上（2 つなら十字を中心に左右）に置く。係の人が手で置くばらつき ±5mm
 # 実機は、その回の箱の場所を上のカメラで測る（realrun）。測った場所は本当の場所から 1cm くらいずれる。
 # scene.boxes() と、箱の壁に当たる動きを断る判定は、この「測った場所」を使う（実機と同じ）
 SEEN_ERR = 0.01
 T.LEVELS[99] = dict(T.LEVELS[3])
 
 
+def _plus():
+    """選んでいるアームの机の、十字のテープの真ん中。"""
+    t = (arms.get().get("tape") or {}).get("plus")
+    return tuple(t["center"]) if t else REAL_BOXES["blue_box"][0]
+
+
 def _jitter(rng):
-    """箱の場所を決める。blue_box は、選んでいるアームの机の十字の真上 ±5mm。並べた 2 つの箱（PAIR）は一緒に ±4cm、それぞれさらに ±1cm（重ならない）。"""
-    pair = rng.uniform(-SHIFT_BOX, SHIFT_BOX, 2)
-    plus = (arms.get().get("tape") or {}).get("plus")
+    """箱の場所を決める。十字のテープの真上 ±5mm。並べた 2 つの箱（PAIR）は一緒にずれる（ぶつからない）。"""
+    px, py = _plus()
+    ox, oy = px - REAL_BOXES["blue_box"][0][0], py - REAL_BOXES["blue_box"][0][1]
+    pair = rng.uniform(-SHIFT_ON_PLUS, SHIFT_ON_PLUS, 2)
     for n, (c, _h, _w, d) in REAL_BOXES.items():
-        if n == "blue_box" and plus:
-            d = (plus["center"][0] + d[0] - c[0], plus["center"][1] + d[1] - c[1])
-            c = plus["center"]
-            bx, by = rng.uniform(-SHIFT_ON_PLUS, SHIFT_ON_PLUS, 2)
-            T.BOXES[n]["pos"] = (c[0] + bx, c[1] + by)
-            DROP[n] = (d[0] + bx, d[1] + by)
-            T.BOXES[n]["seen"] = tuple(float(v) for v in rng.uniform(-SEEN_ERR, SEEN_ERR, 2))
-            continue
-        bx, by = (pair + rng.uniform(-0.01, 0.01, 2)) if n in PAIR else rng.uniform(-SHIFT_BOX, SHIFT_BOX, 2)
-        T.BOXES[n]["pos"] = (c[0] + bx, c[1] + by)
-        DROP[n] = (d[0] + bx, d[1] + by)
+        bx, by = pair if n in PAIR else rng.uniform(-SHIFT_ON_PLUS, SHIFT_ON_PLUS, 2)
+        T.BOXES[n]["pos"] = (c[0] + ox + bx, c[1] + oy + by)
+        DROP[n] = (d[0] + ox + bx, d[1] + oy + by)
         T.BOXES[n]["seen"] = tuple(float(v) for v in rng.uniform(-SEEN_ERR, SEEN_ERR, 2))
 
 
@@ -106,9 +104,9 @@ def _rect_hit(a, b, margin):
     return True
 
 
-def _scatter_around_box(rng, kinds, boxes=("blue_box",)):
+def _scatter_around_box(rng, kinds, boxes=("blue_box",), keep=()):
     """箱のまわりに、重ならないように 1 つずつ置く（お菓子どうしは APART 以上あける。向きを決めた長方形で調べる）。"""
-    rects = [(T.BOXES[b]["pos"], T.box_half(b)) for b in boxes]
+    rects = [(T.BOXES[b]["pos"], T.box_half(b)) for b in boxes] + list(keep)  # keep: 箱のほかに空けておく所（中心、半分の大きさ）
     gap, reach = (GAP, REACH_R) if len(boxes) < 2 else (GAP_TWO, REACH_R_TWO)
     # 12/25 夕: 大きい物から置く（15 個だと、小さい物を先に散らすと大きい袋の入る所が無くなる）。返す順は kinds のまま
     order = sorted(range(len(kinds)), key=lambda i: -np.prod(_foot(kinds[i])))
@@ -155,7 +153,10 @@ def _pick(rng, items, n):
 
 
 class RealTask(T.Task):
-    def build(self, spec, rng):
+    def build(self, spec, rng):  # 見た目（real_look）はこれを包む。置き方を変える課題は _place を変える
+        return self._place(spec, rng)
+
+    def _place(self, spec, rng):
         _jitter(rng)
         for box in self.boxes:
             T._add_box(spec, box)
@@ -180,10 +181,69 @@ class RealTask(T.Task):
         return names
 
 
+class TowerTask(RealTask):
+    """箱を使わず、十字のテープのまわりを空けて、積めるお菓子だけを置く。結果は、いちばん高い塔の段数と高さ。"""
+
+    def _place(self, spec, rng):
+        _jitter(rng)
+        spots = _scatter_around_box(rng, self.items, (), keep=[(_plus(), (0.05, 0.05))])
+        names, counts = [], {}
+        for kind, (xy, yaw) in zip(self.items, spots):
+            counts[kind] = counts.get(kind, 0) + 1
+            names.append(f"{kind}_{counts[kind]}")
+            T._add_item(spec, names[-1], kind, xy, yaw, counts[kind] - 1, base_z=0.0)
+        return names
+
+    def measure(self, sim):
+        """机から、お菓子どうしの接触をたどって段を数える。グリッパが触れている物は数えない。
+
+        段: 机に載っている物が 1 段目、その上に載っている物が 2 段目、…。高さ: 塔のいちばん上の物の、上の面の高さ。
+        """
+        m, d = sim.model, sim.data
+        body = {m.body(n).id: n for n in self._names(sim)}
+        on_desk, touch, held = set(), {n: set() for n in body.values()}, set()
+        for i in range(d.ncon):
+            c = d.contact[i]
+            if c.dist > 0.001:
+                continue
+            a, b = (body.get(int(m.geom_bodyid[g])) for g in (c.geom1, c.geom2))
+            if a and b and a != b:
+                touch[a].add(b)
+                touch[b].add(a)
+            elif a or b:
+                other = int(m.geom_bodyid[c.geom2 if a else c.geom1])
+                (on_desk if other == 0 else held).add(a or b)
+        z = {n: float(d.body(n).xpos[2]) for n in touch}
+        level = {}
+        for n in sorted(touch, key=z.get):  # 低い物から順に、支えている物の段 + 1
+            if n in held:
+                continue
+            if n in on_desk:
+                level[n] = 1
+                continue
+            under = [level[k] for k in touch[n] if k in level and z[k] < z[n] - 0.004]
+            if under:
+                level[n] = max(under) + 1
+        tall = max(level.values(), default=0)
+        top = 0.0
+        if tall >= 2:
+            for n, lv in level.items():
+                if lv >= 2:
+                    h = T.KINDS[n.rsplit("_", 1)[0]]["size"]
+                    top = max(top, z[n] + sum(abs(d.body(n).xmat[6 + i]) * h[i] for i in range(3)))
+        text = f"{tall} 段、高さ {top * 100:.1f} cm" if tall >= 2 else "まだ積めていない"
+        return dict(correct=tall if tall >= 2 else 0, total=len(level), success=False, wrong_box=[], not_in_box=[],
+                    levels=tall if tall >= 2 else 0, height_cm=round(top * 100, 1), text=text)
+
+    @staticmethod
+    def _names(sim):
+        return sim.items
+
+
 items = ["hichew"] * 3 + ["chocoball"] * 3 + ["tirol"] * 3
 T.BOXES["blue_box"]["label"] = "箱（ミニコンテナ）"  # 12/25: 名前は前の課題の blue_box のまま。実物は青ではない（半透明）
-# 実機の机の課題（どちらも同じ机・同じ箱・同じお菓子。collect_sort は早く終わったチームの次の課題、12/25 夜）
-REAL_TASKS = ("collect_real", "collect_sort")
+# 実機の机の課題（同じ机。collect_sort と tower は早く終わったチームの次の課題）
+REAL_TASKS = ("collect_real", "collect_sort", "tower")
 T.TASKS["collect_real"] = RealTask(
     "collect_real",
     "実機の机と同じ置き方。5分のあいだに、机の上のお菓子をできるだけたくさん箱（blue_box。色は青ではなく、半透明の"

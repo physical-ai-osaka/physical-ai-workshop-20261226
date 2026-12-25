@@ -478,9 +478,17 @@ CHOCO = ("tirol", "chocoball", "kitkat", "alphabet", "thunder")
 from dataclasses import replace as _replace  # noqa: E402
 T.TASKS["collect_sort"] = _replace(
     _task, name="collect_sort",
-    description="collect_real と同じお菓子を、机の真ん中に左右に並べた 2 つの箱（同じミニコンテナ）に分ける（5分）。"
+    description="collect_real と同じお菓子を、机の十字のテープを中心に左右に並べた 2 つの箱（同じミニコンテナ）に分ける（5分）。"
                 "左の箱（choco_box）にチョコ（チロルチョコ・チョコボール・キットカット・アルファベットチョコ・ブラックサンダー）、"
                 "右の箱（other_box）にチョコ以外。正しい箱に入れたら 1 個 +1 点、反対の箱は 1 個 -1 点、机に残すと 0 点。",
     items=list(_task.items), rule={k: ("choco_box" if k in CHOCO else "other_box") for k in set(_task.items)},
     extra=dict(_task.extra, penalty=True, boxes=["choco_box", "other_box"],
                **({"pick": PICK_TWO} if "pick" in _task.extra else {})))
+# 12/26: 早く終わったチームの次の課題 tower。平らで積めるお菓子 3 種類を 3 個ずつ置く。箱は使わない
+STACK = ("chocoball", "vc3000", "tirol")
+T.TASKS["tower"] = R.TowerTask(
+    "tower",
+    "お菓子を積んで、できるだけ高い塔を作る（5分）。机にあるのは、平らで積めるお菓子だけ（チョコボール・のど飴の箱・チロルチョコが 3 個ずつ）。"
+    "箱は無い。塔を作る場所の目印は、机の緑の十字のテープ（ほかの場所でもよい）。終わったときに立っている、いちばん高い塔の高さで比べる。"
+    "グリッパが触れている物は数えない。",
+    [k for k in STACK for _ in range(3)], {}, extra=dict(timed=True, time_limit=300.0, boxes=[], settle=10.0))

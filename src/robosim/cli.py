@@ -203,9 +203,10 @@ def main() -> None:
             total += r.score["total"]
             full += bool(r.score.get("success"))
             runs.append(dict(seed=seed, score=r.score, error=r.error, tree=(r.record or {}).get("tree")))
-            print((f"配置 {seed}: {r.score['points']} 点" if "points" in r.score else f"配置 {seed}: 箱に {r.score['count']} 個" if "count" in r.score else f"配置 {seed}: {r.score['correct']} / {r.score['total']}") + (f"  エラー: {r.error.splitlines()[0]}" if r.error else ""))
-        print(f"合計 {correct} / {total} 個")
-        if "count" not in r.score:
+            print((f"配置 {seed}: {r.score['text']}" if "text" in r.score else f"配置 {seed}: {r.score['points']} 点" if "points" in r.score else f"配置 {seed}: 箱に {r.score['count']} 個" if "count" in r.score else f"配置 {seed}: {r.score['correct']} / {r.score['total']}") + (f"  エラー: {r.error.splitlines()[0]}" if r.error else ""))
+        if "text" not in r.score:
+            print(f"合計 {correct} / {total} 個")
+        if "count" not in r.score and "text" not in r.score:
             print(f"全部できた回: {full} / {args.times} 回")
             print("\n# 振り返り\n" + reflect_many(runs))
         sim.close()

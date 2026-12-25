@@ -142,16 +142,16 @@ class RunResult:
         s = self.score
         lines = [
             f"課題: {self.task}（seed={self.seed}）" + _arm_note(),
-            (f"結果: {s['points']} 点（決まった物 {s['count']} 個 − ほかの物 {s['wrong_count']} 個）" if "points" in s
+            (f"結果: {s['text']}" if "text" in s else f"結果: {s['points']} 点（決まった物 {s['count']} 個 − ほかの物 {s['wrong_count']} 個）" if "points" in s
              else f"結果: 箱に入った数 {s['count']} 個（{s['total']} 個中）" if "count" in s
              else f"結果: {s['total']} 個中 {s['correct']} 個が正しい場所" + ("（全部できた）" if s["success"] else "")),
             f"シミュレーション時間: {self.sim_time:.1f} 秒",
         ]
         if s["wrong_box"]:
             lines.append(("箱に入れた、決まっていない物（1 個 -1 点）: " if "points" in s else "違う箱に入った: ") + ", ".join(s["wrong_box"]))
-        if s["not_in_box"] and "count" not in s:  # 数える課題では、どれが残ったかは言わない（実機と同じく見て確かめる）
+        if s["not_in_box"] and "count" not in s and "text" not in s:  # 数える課題では、どれが残ったかは言わない（実機と同じく見て確かめる）
             lines.append("箱に入っていない: " + ", ".join(s["not_in_box"]))
-        if "count" not in s:
+        if "count" not in s and "text" not in s:
             from .feedback import reflect
 
             lines.append(reflect(s, self.error, (self.record or {}).get("tree"), sim_time=self.sim_time))
@@ -583,7 +583,7 @@ class Sim:
         limit = self.task.extra.get("time_limit", TIME_LIMIT) if self.task else TIME_LIMIT
         if d.time > limit and not getattr(self, "_finishing", False):
             if self.task and self.task.extra.get("timed"):
-                raise _Stop(f"時間切れ（{limit:.0f} 秒）。ここまでに箱に入った数を数えます")
+                raise _Stop(f"時間切れ（{limit:.0f} 秒）。" + ("ここまでに箱に入った数を数えます" if self.task.extra.get("boxes") else "ここまでに積めた段を数えます"))
             raise _Stop(f"シミュレーション時間が {limit:.0f} 秒を超えたので止めました")
         wall = time.perf_counter() - self._t0_wall
         if wall > WALL_LIMIT and not getattr(self, "_finishing", False):
@@ -809,6 +809,8 @@ class Sim:
             pass
 
     def _score(self) -> dict:
+        if hasattr(self.task, "measure"):  # 箱に入れるのではない課題（tower）
+            return self.task.measure(self)
         return self.task.score({n: self.box_of(n) for n in self.items})
 
     # ---- 参加者のプログラムを走らせる ----
@@ -884,7 +886,7 @@ class Sim:
         try:
             self._cancel.clear()
             self._pace_t0 = self._t0_wall = time.perf_counter() - self.data.time / self.speed if self.speed > 0 else time.perf_counter()
-            self._settle(0.5)
+            self._settle(self.task.extra.get("settle", 0.5))  # tower は、放した後も立っているかを見る
         except _Stop:
             pass
         score = self._score()
@@ -892,7 +894,7 @@ class Sim:
         self._push_frame(force=True)
         self.status.running = False
         self.status.score = score
-        self.status.message = (f"終了: 箱に {score['count']} 個" if "count" in score else f"終了: {score['correct']} / {score['total']}") + ("（エラーあり）" if error else "")
+        self.status.message = (f"終了: {score['text']}" if "text" in score else f"終了: 箱に {score['count']} 個" if "count" in score else f"終了: {score['correct']} / {score['total']}") + ("（エラーあり）" if error else "")
         self.status.log_tail = (self._log.getvalue()[-1500:] + ("\n" + error if error else "")).strip()
         record = self.trace.record(source="sim", program=label, task=task, seed=seed, ok=ok, error=error, score=score,
                                    sim_time=round(float(self.data.time), 2), perception=self.perception,

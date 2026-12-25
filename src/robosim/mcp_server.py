@@ -83,6 +83,9 @@ def _running_text(sim: Sim) -> str:
              f"シミュレーションの中の時間: {st.sim_time:.0f} 秒 / {_limit():.0f} 秒"]
     if _job["progress"]:
         lines.append(_job["progress"])
+    text = (st.score or {}).get("text")
+    if text:
+        lines.append(f"いまの塔: {text}")
     if count is not None:
         pts = (st.score or {}).get("points")
         lines.append(f"いまの点数: {pts} 点" if pts is not None else f"いま箱に入っている数: {count} 個")
@@ -161,7 +164,7 @@ def evaluate(path: str, task: str = "collect_real", times: int = 5) -> str:
 
     def work(job):
         old_speed, sim.speed = sim.speed, 0.0
-        lines, correct, total = [], 0, 0
+        lines, correct, total, r = [], 0, 0, None
         try:
             for i in range(n):
                 seed = _new_seed()
@@ -176,11 +179,12 @@ def evaluate(path: str, task: str = "collect_real", times: int = 5) -> str:
                 correct += r.score["correct"]
                 total += r.score["total"]
                 note = "" if not r.error else "（" + r.error.splitlines()[0] + "）"
-                lines.append(f"- {i + 1} 回目（配置 {seed}）: " + (f"{r.score['points']} 点" if "points" in r.score
+                lines.append(f"- {i + 1} 回目（配置 {seed}）: " + (r.score["text"] if "text" in r.score else f"{r.score['points']} 点" if "points" in r.score
                              else f"箱に {r.score.get('count', r.score['correct'])} 個") + note)
         finally:
             sim.speed = old_speed
-        return [f"合計 {correct} / {total} 個\n" + "\n".join(lines)]
+        head = f"段の合計 {correct}（{n} 回）" if r is not None and "levels" in r.score else f"合計 {correct} / {total} 個"
+        return [head + "\n" + "\n".join(lines)]
 
     return _start("eval", str(path), work) or (
         f"{path} を配置を変えて {n} 回走らせ始めました。1回ごとの結果は run_status で見られます。止めるときは stop_run。")

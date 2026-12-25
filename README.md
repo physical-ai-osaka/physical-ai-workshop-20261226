@@ -26,6 +26,8 @@ Linux で GPU のドライバが入った PC は、MuJoCo の描画が固まる�
 お菓子の一覧は出てこない。どこに何があるかは、写真から自分たちで見つける。
 つかむ・置く・近くで見直すの手順は、参加者が自分たちで組み立てる。くわしくは [CLAUDE.md](CLAUDE.md)。
 
+早く終わったチームには、次の課題が 2 つある: お菓子を積んで塔を作る `tower` と、チョコとそれ以外を 2 つの箱に分ける `collect_sort`。
+
 ## 使い方（Claude Code から）
 
 まず取ってくる: `git clone https://github.com/physical-ai-osaka/physical-ai-workshop-20261226.git` → `cd physical-ai-workshop-20261226`（GitHub のログインは要らない）
