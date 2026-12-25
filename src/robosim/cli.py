@@ -36,6 +36,9 @@ def _check() -> bool:
     report("アームのモデル", ARM_URDF.exists(), "" if ARM_URDF.exists() else "先に uv run robosim setup を実行する")
     if not ARM_URDF.exists():
         return False
+    from .setup_model import is_current
+    if not is_current():
+        print("注意 腕の形が古い版です（動きますが、見た目が崩れています）。uv run robosim setup を実行すると直ります")
     sim = Sim(speed=0)
     try:
         for name in TASKS:

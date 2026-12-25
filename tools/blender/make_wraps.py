@@ -129,26 +129,6 @@ def alphabet(hx, hy, i):
     return shine(grain(img, 5, 10 + i), 60, i)
 
 
-def kakimochi(hx, hy):
-    """大和 天狗あられ かきもちミックス（小袋）。透けた袋から、いろいろな色のかきもちが見える。下に白い帯の表示。"""
-    img = canvas(hx, hy, (0.86, 0.80, 0.70))
-    w, h = img.size
-    d = ImageDraw.Draw(img)
-    rng = np.random.default_rng(4)
-    cols = [(196, 120, 50), (150, 80, 35), (226, 180, 110), (120, 70, 40), (232, 210, 160), (90, 110, 60)]
-    for _ in range(26):
-        cx, cy = rng.uniform(0.05, 0.95) * w, rng.uniform(0.05, 0.72) * h
-        rx, ry = rng.uniform(18, 36), rng.uniform(10, 22)
-        a = rng.uniform(0, math.pi)
-        pts = [(cx + rx * math.cos(t) * math.cos(a) - ry * math.sin(t) * math.sin(a),
-                cy + rx * math.cos(t) * math.sin(a) + ry * math.sin(t) * math.cos(a)) for t in np.linspace(0, 2 * math.pi, 14)]
-        d.polygon(pts, fill=cols[rng.integers(len(cols))])
-    d.rectangle([0, int(h * 0.74), w, h], fill=(250, 248, 240))
-    d.rectangle([0, int(h * 0.74), int(w * 0.30), h], fill=(190, 30, 30))
-    text(d, (int(w * 0.15), int(h * 0.87)), "天狗", 40, (255, 255, 255))
-    text(d, (int(w * 0.65), int(h * 0.87)), "かきもちミックス", 44, (120, 30, 20))
-    return shine(grain(img, 5, 4), 45, 2)
-
 
 def happyturn(hx, hy):
     """亀田 ハッピーターン（1枚ずつ、両端をねじった包み）。白っぽい包みに、オレンジの字と模様。"""
@@ -203,7 +183,6 @@ def main():
         "kitkat_0.png": kitkat(*S["kitkat"][:2]),
         "caramel_0.png": caramel(*S["caramel"][:2], False),
         "caramel_1.png": caramel(*S["caramel"][:2], True),
-        "kakimochi_0.png": kakimochi(*S["kakimochi"][:2]),
         "happyturn_0.png": happyturn(*S["happyturn"][:2]),
         "thunder_0.png": thunder(*S["thunder"][:2]),
     }

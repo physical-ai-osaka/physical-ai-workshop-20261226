@@ -157,9 +157,13 @@ class Robot:
         s = self._sim
         from . import arms  # 12/25: アーム2 の指は約 55mm まで（実機の命令の上限）。アーム1 は 77mm
         width = float(np.clip(width, 0.0, min(2 * FINGER_MAX, arms.get()["grip_max"])))
-        s.data.ctrl[s._fin_u] = width / 2
         s.grip_contact = False
-        s._advance(0.6)
+        # 12/26: 0.45 秒かけて少しずつ開く。一度に開くと指が秒速 1 m 近くで動き、軽いお菓子が片方の指について横へ飛ぶ
+        now, n = float(s.gripper_width()), 9
+        for i in range(1, n + 1):
+            s.data.ctrl[s._fin_u] = (now + (width - now) * i / n) / 2
+            s._advance(0.05)
+        s._advance(0.15)
 
     def _close_gripper(self) -> None:
         """少しずつ閉じ、指が指令についてこなくなったら「触れた」とみなして、少し押し込んで止める。"""

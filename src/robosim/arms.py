@@ -10,8 +10,9 @@
 - 指の開き幅の上限。アーム1 は 77mm、アーム2 は約 55mm（実機の命令の上限 3.2 rad。12/25 夜に測り直した）
 - 開始の位置（home）の腕の姿勢（関節の角度）。上のカメラの写真の手前に写る腕の形
 - 写真の色（カメラごとの掛け算）。机の板や照明が台ごとに違う
-- 腕の長さ（link_pos）。アーム2 は DM 型で、上腕が 28mm・前腕が 15mm 長い。形（メッシュ）は RS のまま、関節の位置だけを
-  公式の DM の URDF（description/DM/urdf/ReBot_Arm_DM.urdf）の寸法にする
+- 腕の長さ（link_pos）。アーム2 は DM 型で、上腕が 28mm・前腕が 15mm 長い。関節の位置を公式の DM の URDF
+  （description/DM/urdf/ReBot_Arm_DM.urdf）の寸法にする
+- 腕の形（dm_shape）。アーム2 は公式の DM の形で描き、腕の当たり判定もその形にする（uv run robosim setup で入る）
 """
 
 from __future__ import annotations
@@ -67,6 +68,7 @@ ARMS = {
                     [-0.011099, -0.877431, -0.479575, 0.098344], [0, 0, 0, 1]],
         home_q=[0.0, 0.035, 0.0, 0.0, 0.0, 0.0],  # 実機の home（全関節 0、j2 のずれ +0.035）。DM の寸法で、実機の手先 (0.2545, 0, 0.1785)
         color_gain={"overhead": [1.0, 1.0, 1.0], "hand": [1.0, 1.0, 1.0]},  # 机の色はこの台の写真で合わせてある
+        dm_shape=True,
         # 公式 DM の URDF の関節の位置（RS の URDF の、同じ関節の位置との置き換え。body の名前 → [x, y, z] の中で変える成分）
         # （12/25 夕 rebotarm_ros2 の description/DM/urdf/ReBot_Arm_DM.urdf から全部の成分を写した。関節の回る向きは RS の
         # 向きのまま。DM は全部の関節が逆向きで、その換算は実機側（goto）がしている）

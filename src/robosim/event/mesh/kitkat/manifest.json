@@ -1,17 +1,73 @@
 {
  "parts": [
   {
-   "name": "pouch",
-   "mesh": "pouch.obj",
+   "name": "front",
+   "mesh": "front.obj",
+   "specular": 0.55,
+   "shininess": 0.75,
    "textures": [
-    "kitkat_0.png"
+    "kitkat_front.png"
    ],
-   "specular": 0.65,
-   "shininess": 0.8
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "back",
+   "mesh": "back.obj",
+   "specular": 0.55,
+   "shininess": 0.75,
+   "textures": [
+    "kitkat_back.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "glint",
+   "mesh": "glint.obj",
+   "specular": 0.6,
+   "shininess": 0.8,
+   "rgba": [
+    0.95,
+    0.98,
+    1.0,
+    0.58
+   ]
   }
  ],
- "made_from": {
-  "script": "tools/blender/make_real_sweets.py",
-  "blender": "4.2.16 LTS"
- }
+ "hit": [
+  [
+   0.00829,
+   0.01685,
+   0.00231,
+   -0.03316,
+   -3e-05,
+   -0.00035
+  ],
+  [
+   0.02487,
+   0.01554,
+   0.00685,
+   0.0,
+   -0.0005,
+   -7e-05
+  ],
+  [
+   0.00829,
+   0.017,
+   0.00189,
+   0.03316,
+   -7e-05,
+   -0.0007
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/kitkat.py）"
 }

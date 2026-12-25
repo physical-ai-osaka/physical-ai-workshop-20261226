@@ -1,17 +1,118 @@
 {
  "parts": [
   {
-   "name": "pouch",
-   "mesh": "pouch.obj",
+   "name": "senbei",
+   "mesh": "senbei.obj",
+   "specular": 0.12,
+   "shininess": 0.15,
    "textures": [
-    "happyturn_0.png"
+    "happyturn_senbei.png"
    ],
-   "specular": 0.6,
-   "shininess": 0.75
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "film",
+   "mesh": "film.obj",
+   "specular": 1,
+   "shininess": 0.95,
+   "rgba": [
+    1.0,
+    0.95,
+    0.86,
+    0.12
+   ]
+  },
+  {
+   "name": "cone",
+   "mesh": "cone.obj",
+   "specular": 1,
+   "shininess": 0.95,
+   "rgba": [
+    1.0,
+    1.0,
+    1.0,
+    0.26
+   ]
+  },
+  {
+   "name": "neck",
+   "mesh": "neck.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    1.0,
+    1.0,
+    1.0,
+    0.62
+   ]
+  },
+  {
+   "name": "frill",
+   "mesh": "frill.obj",
+   "specular": 1,
+   "shininess": 0.95,
+   "rgba": [
+    1.0,
+    1.0,
+    1.0,
+    0.17
+   ]
+  },
+  {
+   "name": "print",
+   "mesh": "print.obj",
+   "specular": 0.5,
+   "shininess": 0.7,
+   "rgba": [
+    1.0,
+    0.47,
+    0.19,
+    1.0
+   ]
+  },
+  {
+   "name": "glint",
+   "mesh": "glint.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    1.0,
+    1.0,
+    1.0,
+    0.85
+   ]
   }
  ],
- "made_from": {
-  "script": "tools/blender/make_real_sweets.py",
-  "blender": "4.2.16 LTS"
- }
+ "hit": [
+  [
+   0.01148,
+   0.00698,
+   0.00509,
+   -0.04594,
+   0.00739,
+   -0.00201
+  ],
+  [
+   0.03444,
+   0.0147,
+   0.0073,
+   0.0,
+   0.001,
+   -0.0002
+  ],
+  [
+   0.01148,
+   0.00888,
+   0.00248,
+   0.04594,
+   0.00325,
+   0.00128
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/happyturn.py）"
 }

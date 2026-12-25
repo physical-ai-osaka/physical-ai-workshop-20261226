@@ -5,7 +5,7 @@
 - scene.boxes() の position は「ここで放せば入る点」（実機と同じ値）。箱の真ん中は inner_center に入れる
 - 置き方（12/24 に変更）: トレイは使わない。箱を机の真ん中（腕の正面）に置き、お菓子は箱のまわりの机の上に、
   箱から 5cm 以上離してばらまく
-- 毎回ばらつく所: お菓子の場所と向き、箱の場所 ±1.5cm（シードで変わる）
+- 毎回ばらつく所: お菓子の場所と向き、箱の場所（十字のテープの真上 ±5mm。2 箱の課題は ±4cm）（シードで変わる）
 - 上のカメラのずれ（hard_sim_patch と同じ: 1.5cm の決まった向き＋物ごと 0.6cm、向き 8 度）
 - 速さ（12/25 に関節 0.3 rad/s へ上げ、区切らずに 1 回で動かすようにした arm2 で測り直した）: 1 回の move_to は
   止まって直すまでの 3 秒＋手先 0.13 m/s（10cm で 4 秒、35cm で 5 秒、40cm で 6 秒）
@@ -21,6 +21,7 @@ import numpy as np
 from . import hard  # noqa: E402,F401  (寄せた置き方、上のカメラのずれ)
 
 from robosim import api as A  # noqa: E402
+from robosim import arms  # noqa: E402
 from robosim import sim as S  # noqa: E402
 from robosim import tasks as T  # noqa: E402
 
@@ -46,7 +47,8 @@ for n, (c, h, w, _d) in REAL_BOXES.items():
     T.BOXES[n] = dict(T.BOXES[n], pos=c, half=h, wall=w)
 
 # 当日は係の人が手で並べ直すので、毎回ばらつく所もシードで変える
-SHIFT_BOX = 0.04    # 箱の場所 ±4cm（放す点も一緒に動く）。12/25: 回ごとに箱の場所が変わるかもしれない
+SHIFT_BOX = 0.04    # 2 箱の課題の、箱の場所 ±4cm（放す点も一緒に動く）
+SHIFT_ON_PLUS = 0.005  # 箱が 1 つの課題: 箱は机の緑の十字の真上に置く。係の人が手で置くばらつき ±5mm
 # 実機は、その回の箱の場所を上のカメラで測る（realrun）。測った場所は本当の場所から 1cm くらいずれる。
 # scene.boxes() と、箱の壁に当たる動きを断る判定は、この「測った場所」を使う（実機と同じ）
 SEEN_ERR = 0.01
@@ -54,9 +56,18 @@ T.LEVELS[99] = dict(T.LEVELS[3])
 
 
 def _jitter(rng):
-    """箱を少しずらす。並べた 2 つの箱（PAIR）は一緒に ±4cm、それぞれさらに ±1cm（重ならない）。"""
+    """箱の場所を決める。blue_box は、選んでいるアームの机の十字の真上 ±5mm。並べた 2 つの箱（PAIR）は一緒に ±4cm、それぞれさらに ±1cm（重ならない）。"""
     pair = rng.uniform(-SHIFT_BOX, SHIFT_BOX, 2)
+    plus = (arms.get().get("tape") or {}).get("plus")
     for n, (c, _h, _w, d) in REAL_BOXES.items():
+        if n == "blue_box" and plus:
+            d = (plus["center"][0] + d[0] - c[0], plus["center"][1] + d[1] - c[1])
+            c = plus["center"]
+            bx, by = rng.uniform(-SHIFT_ON_PLUS, SHIFT_ON_PLUS, 2)
+            T.BOXES[n]["pos"] = (c[0] + bx, c[1] + by)
+            DROP[n] = (d[0] + bx, d[1] + by)
+            T.BOXES[n]["seen"] = tuple(float(v) for v in rng.uniform(-SEEN_ERR, SEEN_ERR, 2))
+            continue
         bx, by = (pair + rng.uniform(-0.01, 0.01, 2)) if n in PAIR else rng.uniform(-SHIFT_BOX, SHIFT_BOX, 2)
         T.BOXES[n]["pos"] = (c[0] + bx, c[1] + by)
         DROP[n] = (d[0] + bx, d[1] + by)
@@ -76,8 +87,6 @@ ARM_ZONE = (0.25, 0.12)  # x がこれより小さく、|y| がこれより小�
 
 
 def _foot(kind):
-    if kind == "hichew":  # カルパスの袋（real_look の KP_POUCH）: 75×18mm
-        return 0.0375, 0.009
     k = T.KINDS[kind]
     if k.get("shape") == "cylinder":
         return k["size"][0], k["size"][0]
@@ -132,14 +141,33 @@ def _scatter_around_box(rng, kinds, boxes=("blue_box",)):
     raise RuntimeError("お菓子を置く場所が足りません")
 
 
+def _pick(rng, items, n):
+    """回ごとに置くお菓子を n 個選ぶ（並びの順は変えない）。大きい 4 種類からは 2 つだけ（全部だと机に置けない配置が出る）。"""
+    items = list(items)
+    if not n or n >= len(items):
+        return items
+    order = sorted(range(len(items)), key=lambda i: -np.prod(_foot(items[i])))
+    big, small = order[:4], order[4:]
+    return [items[i] for i in sorted([*rng.choice(big, 2, replace=False), *rng.choice(small, n - 2, replace=False)])]
+
+
 class RealTask(T.Task):
     def build(self, spec, rng):
         _jitter(rng)
         for box in self.boxes:
             T._add_box(spec, box)
-        spots = _scatter_around_box(rng, self.items, self.boxes)
+        n = self.extra.get("pick")
+        while True:
+            items = _pick(rng, self.items, n)
+            try:
+                spots = _scatter_around_box(rng, items, self.boxes)
+                break
+            except RuntimeError:  # まれに置けない配置が出る: 1 つ減らして選び直す
+                if not n or n <= 8:
+                    raise
+                n -= 1
         names, counts = [], {}
-        for kind, (xy, yaw) in zip(self.items, spots):
+        for kind, (xy, yaw) in zip(items, spots):
             counts[kind] = counts.get(kind, 0) + 1
             name = f"{kind}_{counts[kind]}"
             T._add_item(spec, name, kind, xy, yaw, counts[kind] - 1, base_z=0.0)

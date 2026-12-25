@@ -1,0 +1,133 @@
+{
+ "parts": [
+  {
+   "name": "okaki",
+   "mesh": "okaki.obj",
+   "specular": 0.06,
+   "shininess": 0.1,
+   "textures": [
+    "okaki_okaki.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "film",
+   "mesh": "film.obj",
+   "specular": 0.7,
+   "shininess": 0.9,
+   "rgba": [
+    0.5,
+    0.56,
+    0.6,
+    0.13
+   ]
+  },
+  {
+   "name": "band",
+   "mesh": "band.obj",
+   "specular": 0.6,
+   "shininess": 0.8,
+   "textures": [
+    "okaki_band.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "fin",
+   "mesh": "fin.obj",
+   "specular": 1.0,
+   "shininess": 0.9,
+   "rgba": [
+    0.52,
+    0.58,
+    0.61,
+    0.16
+   ]
+  },
+  {
+   "name": "mark",
+   "mesh": "mark.obj",
+   "specular": 0.5,
+   "shininess": 0.7,
+   "rgba": [
+    0.075,
+    0.085,
+    0.11,
+    1.0
+   ]
+  },
+  {
+   "name": "seam",
+   "mesh": "seam.obj",
+   "specular": 0.5,
+   "shininess": 0.9,
+   "rgba": [
+    0.64,
+    0.7,
+    0.72,
+    0.12
+   ]
+  },
+  {
+   "name": "glint",
+   "mesh": "glint.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    1.0,
+    1.0,
+    1.0,
+    0.9
+   ]
+  },
+  {
+   "name": "sheen",
+   "mesh": "sheen.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    0.9,
+    0.92,
+    1.0,
+    0.6
+   ]
+  }
+ ],
+ "hit": [
+  [
+   0.00958,
+   0.0145,
+   0.0016,
+   -0.03832,
+   0,
+   -0.0005
+  ],
+  [
+   0.02874,
+   0.0145,
+   0.0037,
+   0,
+   0.0008,
+   -0.0004
+  ],
+  [
+   0.00958,
+   0.0145,
+   0.0018,
+   0.03832,
+   0,
+   -0.0004
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/okaki.py）"
+}

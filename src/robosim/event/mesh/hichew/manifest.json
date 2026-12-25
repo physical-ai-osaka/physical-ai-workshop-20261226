@@ -1,17 +1,121 @@
 {
  "parts": [
   {
-   "name": "pouch",
-   "mesh": "pouch.obj",
+   "name": "sausage",
+   "mesh": "sausage.obj",
+   "specular": 0.5,
+   "shininess": 0.6,
    "textures": [
-    "hichew_0.png"
+    "hichew_sausage.png"
    ],
-   "specular": 0.55,
-   "shininess": 0.7
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "label",
+   "mesh": "label.obj",
+   "specular": 0.5,
+   "shininess": 0.7,
+   "textures": [
+    "hichew_label.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "label_in",
+   "mesh": "label_in.obj",
+   "specular": 0.3,
+   "shininess": 0.5,
+   "rgba": [
+    0.8,
+    0.66,
+    0.22,
+    1.0
+   ]
+  },
+  {
+   "name": "rim",
+   "mesh": "rim.obj",
+   "specular": 1.0,
+   "shininess": 0.9,
+   "rgba": [
+    0.7,
+    0.73,
+    0.76,
+    0.12
+   ]
+  },
+  {
+   "name": "dome",
+   "mesh": "dome.obj",
+   "specular": 1.0,
+   "shininess": 0.9,
+   "rgba": [
+    0.7,
+    0.73,
+    0.76,
+    0.12
+   ]
+  },
+  {
+   "name": "glint",
+   "mesh": "glint.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    1.0,
+    1.0,
+    1.0,
+    0.72
+   ]
+  },
+  {
+   "name": "edge",
+   "mesh": "edge.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    0.95,
+    0.96,
+    1.0,
+    0.4
+   ]
   }
  ],
- "made_from": {
-  "script": "tools/blender/make_real_sweets.py",
-  "blender": "4.2.16 LTS"
- }
+ "hit": [
+  [
+   0.0072,
+   0.0095,
+   0.004,
+   -0.0288,
+   0,
+   0.0022
+  ],
+  [
+   0.0216,
+   0.0095,
+   0.0064,
+   0,
+   0,
+   0
+  ],
+  [
+   0.0072,
+   0.0095,
+   0.004,
+   0.0288,
+   0,
+   0.0022
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/hichew.py）"
 }

@@ -1,29 +1,105 @@
 {
  "parts": [
   {
-   "name": "top",
-   "mesh": "top.obj",
+   "name": "front",
+   "mesh": "front.obj",
+   "specular": 0.35,
+   "shininess": 0.6,
    "textures": [
-    "chocoball_0.png"
+    "chocoball_front.png"
    ],
-   "specular": 0.3,
-   "shininess": 0.4
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
   },
   {
-   "name": "side",
-   "mesh": "side.obj",
-   "rgba": [
-    0.93,
-    0.76,
-    0.18,
-    1
+   "name": "wrap",
+   "mesh": "wrap.obj",
+   "specular": 0.35,
+   "shininess": 0.6,
+   "textures": [
+    "chocoball_wrap.png"
    ],
-   "specular": 0.3,
-   "shininess": 0.4
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "edge",
+   "mesh": "edge.obj",
+   "specular": 0.05,
+   "shininess": 0.1,
+   "rgba": [
+    0.8,
+    0.78,
+    0.73,
+    1.0
+   ]
+  },
+  {
+   "name": "gap",
+   "mesh": "gap.obj",
+   "specular": 0,
+   "shininess": 0.1,
+   "rgba": [
+    0.3,
+    0.28,
+    0.25,
+    1.0
+   ]
+  },
+  {
+   "name": "film",
+   "mesh": "film.obj",
+   "specular": 1,
+   "shininess": 0.92,
+   "rgba": [
+    0.82,
+    0.95,
+    1.0,
+    0.09
+   ]
+  },
+  {
+   "name": "tape",
+   "mesh": "tape.obj",
+   "specular": 0.8,
+   "shininess": 0.8,
+   "rgba": [
+    0.8,
+    0.62,
+    0.3,
+    0.88
+   ]
+  },
+  {
+   "name": "glint",
+   "mesh": "glint.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    1.0,
+    1.0,
+    1.0,
+    0.36
+   ]
   }
  ],
- "made_from": {
-  "script": "tools/blender/make_real_sweets.py",
-  "blender": "4.2.16 LTS"
- }
+ "hit": [
+  [
+   0.0473,
+   0.0235,
+   0.01075,
+   0,
+   0,
+   0
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/chocoball.py）"
 }

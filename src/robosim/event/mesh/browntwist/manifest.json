@@ -1,0 +1,133 @@
+{
+ "parts": [
+  {
+   "name": "caramel",
+   "mesh": "caramel.obj",
+   "specular": 0.15,
+   "shininess": 0.2,
+   "textures": [
+    "browntwist_caramel.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "film",
+   "mesh": "film.obj",
+   "specular": 1.0,
+   "shininess": 0.95,
+   "rgba": [
+    0.62,
+    0.64,
+    0.67,
+    0.12
+   ]
+  },
+  {
+   "name": "neck",
+   "mesh": "neck.obj",
+   "specular": 1.0,
+   "shininess": 0.95,
+   "rgba": [
+    0.8,
+    0.85,
+    0.9,
+    0.28
+   ]
+  },
+  {
+   "name": "tassel",
+   "mesh": "tassel.obj",
+   "specular": 0.35,
+   "shininess": 0.5,
+   "textures": [
+    "browntwist_tassel.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "print_dark",
+   "mesh": "print_dark.obj",
+   "specular": 0.3,
+   "shininess": 0.4,
+   "rgba": [
+    0.36,
+    0.2,
+    0.12,
+    1.0
+   ]
+  },
+  {
+   "name": "print_white",
+   "mesh": "print_white.obj",
+   "specular": 0.6,
+   "shininess": 0.7,
+   "rgba": [
+    0.8,
+    0.82,
+    0.86,
+    0.62
+   ]
+  },
+  {
+   "name": "wrinkle",
+   "mesh": "wrinkle.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    0.86,
+    0.91,
+    0.96,
+    0.34
+   ]
+  },
+  {
+   "name": "glint",
+   "mesh": "glint.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    1.0,
+    1.0,
+    1.0,
+    0.55
+   ]
+  }
+ ],
+ "hit": [
+  [
+   0.00724,
+   0.00529,
+   0.00623,
+   -0.02898,
+   -0.00127,
+   0.00247
+  ],
+  [
+   0.02172,
+   0.00855,
+   0.00687,
+   0.0,
+   -0.00039,
+   -0.00283
+  ],
+  [
+   0.00724,
+   0.00519,
+   0.00682,
+   0.02898,
+   -0.00221,
+   -0.00271
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/browntwist.py）"
+}

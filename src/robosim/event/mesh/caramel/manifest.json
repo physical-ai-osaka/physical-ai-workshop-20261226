@@ -1,30 +1,148 @@
 {
  "parts": [
   {
-   "name": "top",
-   "mesh": "top.obj",
+   "name": "caramel",
+   "mesh": "caramel.obj",
+   "specular": 0.12,
+   "shininess": 0.15,
    "textures": [
-    "caramel_0.png",
-    "caramel_1.png"
+    "caramel_caramel.png"
    ],
-   "specular": 0.45,
-   "shininess": 0.6
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
   },
   {
-   "name": "side",
-   "mesh": "side.obj",
+   "name": "film",
+   "mesh": "film.obj",
+   "specular": 0.5,
+   "shininess": 0.95,
+   "rgba": [
+    0.93,
+    0.9,
+    0.88,
+    0.1
+   ]
+  },
+  {
+   "name": "seal_l",
+   "mesh": "seal_l.obj",
+   "specular": 0.25,
+   "shininess": 0.6,
+   "textures": [
+    "caramel_seal_l.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "seal_r",
+   "mesh": "seal_r.obj",
+   "specular": 0.25,
+   "shininess": 0.6,
+   "textures": [
+    "caramel_seal_r.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "text",
+   "mesh": "text.obj",
+   "specular": 0.2,
+   "shininess": 0.3,
    "rgba": [
     0.9,
-    0.85,
+    0.92,
+    0.97,
+    0.88
+   ]
+  },
+  {
+   "name": "seam",
+   "mesh": "seam.obj",
+   "specular": 0.9,
+   "shininess": 0.9,
+   "rgba": [
+    0.93,
+    0.93,
+    0.95,
+    0.16
+   ]
+  },
+  {
+   "name": "mark",
+   "mesh": "mark.obj",
+   "specular": 0.4,
+   "shininess": 0.6,
+   "rgba": [
+    0.52,
+    0.44,
+    0.1,
+    0.8
+   ]
+  },
+  {
+   "name": "glint",
+   "mesh": "glint.obj",
+   "specular": 0.3,
+   "shininess": 0.9,
+   "rgba": [
+    1.0,
+    1.0,
+    1.0,
+    0.8
+   ]
+  },
+  {
+   "name": "glint_o",
+   "mesh": "glint_o.obj",
+   "specular": 0.3,
+   "shininess": 0.9,
+   "rgba": [
+    1.0,
+    0.86,
     0.7,
-    1
-   ],
-   "specular": 0.45,
-   "shininess": 0.6
+    0.7
+   ]
   }
  ],
- "made_from": {
-  "script": "tools/blender/make_real_sweets.py",
-  "blender": "4.2.16 LTS"
- }
+ "hit": [
+  [
+   0.00596,
+   0.01564,
+   0.00363,
+   -0.02385,
+   -0.00187,
+   -0.00064
+  ],
+  [
+   0.01788,
+   0.01574,
+   0.00568,
+   0.0,
+   -0.0008,
+   -0.0001
+  ],
+  [
+   0.00596,
+   0.01736,
+   0.00127,
+   0.02385,
+   5e-05,
+   0.00057
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/caramel.py）"
 }

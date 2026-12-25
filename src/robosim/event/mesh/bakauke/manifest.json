@@ -1,17 +1,142 @@
 {
  "parts": [
   {
-   "name": "pouch",
-   "mesh": "pouch.obj",
+   "name": "senbei",
+   "mesh": "senbei.obj",
+   "specular": 0.12,
+   "shininess": 0.2,
    "textures": [
-    "bakauke_0.png"
+    "bakauke_senbei.png"
    ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "film",
+   "mesh": "film.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    0.86,
+    0.89,
+    0.94,
+    0.115
+   ]
+  },
+  {
+   "name": "fin",
+   "mesh": "fin.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    0.86,
+    0.9,
+    0.95,
+    0.17
+   ]
+  },
+  {
+   "name": "purple",
+   "mesh": "purple.obj",
+   "specular": 0.7,
+   "shininess": 0.8,
+   "rgba": [
+    0.38,
+    0.22,
+    0.48,
+    0.54
+   ]
+  },
+  {
+   "name": "tint",
+   "mesh": "tint.obj",
    "specular": 0.6,
-   "shininess": 0.75
+   "shininess": 0.8,
+   "rgba": [
+    0.48,
+    0.13,
+    0.2,
+    0.74
+   ]
+  },
+  {
+   "name": "ink",
+   "mesh": "ink.obj",
+   "specular": 0.5,
+   "shininess": 0.7,
+   "rgba": [
+    0.27,
+    0.07,
+    0.15,
+    0.88
+   ]
+  },
+  {
+   "name": "blue",
+   "mesh": "blue.obj",
+   "specular": 0.5,
+   "shininess": 0.7,
+   "rgba": [
+    0.2,
+    0.15,
+    0.32,
+    0.8
+   ]
+  },
+  {
+   "name": "sheen",
+   "mesh": "sheen.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    0.86,
+    0.87,
+    0.95,
+    0.42
+   ]
+  },
+  {
+   "name": "glint",
+   "mesh": "glint.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    1.0,
+    1.0,
+    1.0,
+    0.95
+   ]
   }
  ],
- "made_from": {
-  "script": "tools/blender/make_real_sweets.py",
-  "blender": "4.2.16 LTS"
- }
+ "hit": [
+  [
+   0.0121,
+   0.027,
+   0.002,
+   -0.0482,
+   0,
+   -0.0039
+  ],
+  [
+   0.0362,
+   0.0215,
+   0.0059,
+   0,
+   0.003,
+   0
+  ],
+  [
+   0.0121,
+   0.0265,
+   0.002,
+   0.0482,
+   0,
+   -0.0039
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/bakauke.py）"
 }

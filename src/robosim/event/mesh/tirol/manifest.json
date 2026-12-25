@@ -1,31 +1,54 @@
 {
  "parts": [
   {
-   "name": "top",
-   "mesh": "top.obj",
+   "name": "wrap",
+   "mesh": "wrap.obj",
+   "specular": 0.55,
+   "shininess": 0.7,
    "textures": [
-    "tirol_0.png",
-    "tirol_1.png",
-    "tirol_2.png"
+    "tirol_wrap.png"
    ],
-   "specular": 0.5,
-   "shininess": 0.6
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
   },
   {
-   "name": "side",
-   "mesh": "side.obj",
-   "rgba": [
-    0.12,
-    0.12,
-    0.13,
-    1
-   ],
+   "name": "under",
+   "mesh": "under.obj",
    "specular": 0.5,
-   "shininess": 0.6
+   "shininess": 0.7,
+   "rgba": [
+    0.125,
+    0.125,
+    0.135,
+    1.0
+   ]
+  },
+  {
+   "name": "glint",
+   "mesh": "glint.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    0.93,
+    0.95,
+    1.0,
+    0.22
+   ]
   }
  ],
- "made_from": {
-  "script": "tools/blender/make_real_sweets.py",
-  "blender": "4.2.16 LTS"
- }
+ "hit": [
+  [
+   0.0152,
+   0.015,
+   0.0063,
+   0,
+   0,
+   0
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/tirol.py）"
 }

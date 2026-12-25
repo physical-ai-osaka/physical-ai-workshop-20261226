@@ -7,6 +7,7 @@ MuJoCo と描画は必ず1本のスレッドから呼ぶ（OpenGL の文脈が�
 
 from __future__ import annotations
 
+import json
 import atexit
 import ctypes
 import contextlib
@@ -295,6 +296,7 @@ class Sim:
         spec.add_texture(name="sky", type=mujoco.mjtTexture.mjTEXTURE_SKYBOX, builtin=mujoco.mjtBuiltin.mjBUILTIN_GRADIENT,
                          rgb1=[0.93, 0.94, 0.96], rgb2=[0.72, 0.75, 0.8], width=256, height=1536)
 
+        self._dm_shape(spec)
         world = spec.worldbody
         world.add_light(pos=[0.1, -0.4, 1.4], dir=[0.15, 0.3, -1], diffuse=[0.7, 0.7, 0.68], castshadow=True)
         world.add_light(pos=[0.6, 0.5, 1.0], dir=[-0.3, -0.4, -1], diffuse=[0.25, 0.25, 0.27], castshadow=False)
@@ -356,6 +358,26 @@ class Sim:
             self._shooter.close()
         self._shooter = cameras.Shooter(m, self.cams, seed)
         self._measured: dict[str, dict] = {}  # scene.objects() でカメラで測った物（名前 → 位置・向き・種類）
+
+    @staticmethod
+    def _dm_shape(spec: mujoco.MjSpec) -> None:
+        """アーム2（DM）のとき、アームの形を DM のものに替える（URDF は RS のまま。つかむ指の当たり判定も RS のまま）。"""
+        from . import arms
+        table = ARM_URDF.parent / "dm_parts.json"
+        if not arms.get().get("dm_shape") or not table.exists():
+            return
+        for geom in list(spec.geoms):
+            if geom.meshname in ("pla_left", "pla_right"):
+                geom.group = 3  # 描かない当たり判定として残す
+            elif geom.type == mujoco.mjtGeom.mjGEOM_MESH:
+                spec.delete(geom)
+        for part in json.loads(table.read_text(encoding="utf-8")):
+            name = part["file"].rsplit(".", 1)[0]
+            mesh = spec.add_mesh(name=name, file=part["file"])
+            mesh.inertia = mujoco.mjtMeshInertia.mjMESH_INERTIA_SHELL
+            hit = int(part["hit"])
+            spec.body(part["body"]).add_geom(type=mujoco.mjtGeom.mjGEOM_MESH, meshname=name, rgba=part["rgba"],
+                                             contype=hit, conaffinity=hit, mass=0.0, group=1)
 
     @staticmethod
     def _setup_arm(spec: mujoco.MjSpec) -> None:
@@ -627,7 +649,11 @@ class Sim:
             self._cam_renderer.update_scene(self.data, camera=name, scene_option=self._shooter.option)
         except Exception:
             return False  # このカメラが無い場面
-        self.cam_jpeg[name] = self._jpeg(self._cam_renderer.render(), quality=85)
+        img = self._cam_renderer.render()
+        gain = getattr(self._shooter, "view_gain", lambda _n: None)(name)
+        if gain is not None:  # プログラムに渡る写真と同じ色にする
+            img = np.clip(img * gain, 0, 255).astype(np.uint8)
+        self.cam_jpeg[name] = self._jpeg(img, quality=85)
         self.cam_frame_id[name] = self.cam_frame_id.get(name, 0) + 1
         return True
 

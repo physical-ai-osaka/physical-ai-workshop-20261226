@@ -1,17 +1,163 @@
 {
  "parts": [
   {
-   "name": "pouch",
-   "mesh": "pouch.obj",
+   "name": "arare",
+   "mesh": "arare.obj",
+   "specular": 0.12,
+   "shininess": 0.2,
    "textures": [
-    "norip_0.png"
+    "norip_arare.png"
    ],
-   "specular": 0.55,
-   "shininess": 0.7
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "peanut",
+   "mesh": "peanut.obj",
+   "specular": 0.12,
+   "shininess": 0.2,
+   "textures": [
+    "norip_peanut.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "logo",
+   "mesh": "logo.obj",
+   "specular": 0.5,
+   "shininess": 0.7,
+   "textures": [
+    "norip_logo.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "print",
+   "mesh": "print.obj",
+   "specular": 0.3,
+   "shininess": 0.5,
+   "rgba": [
+    0.1,
+    0.1,
+    0.12,
+    1.0
+   ]
+  },
+  {
+   "name": "wave",
+   "mesh": "wave.obj",
+   "specular": 0.3,
+   "shininess": 0.5,
+   "rgba": [
+    0.27,
+    0.27,
+    0.28,
+    1.0
+   ]
+  },
+  {
+   "name": "film",
+   "mesh": "film.obj",
+   "specular": 0.9,
+   "shininess": 0.9,
+   "rgba": [
+    0.33,
+    0.36,
+    0.4,
+    0.19
+   ]
+  },
+  {
+   "name": "band",
+   "mesh": "band.obj",
+   "specular": 0.7,
+   "shininess": 0.75,
+   "rgba": [
+    0.075,
+    0.075,
+    0.085,
+    1.0
+   ]
+  },
+  {
+   "name": "fin",
+   "mesh": "fin.obj",
+   "specular": 1.0,
+   "shininess": 0.9,
+   "rgba": [
+    0.66,
+    0.68,
+    0.72,
+    0.17
+   ]
+  },
+  {
+   "name": "seam",
+   "mesh": "seam.obj",
+   "specular": 1.0,
+   "shininess": 0.9,
+   "textures": [
+    "norip_seam.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    0.36
+   ]
+  },
+  {
+   "name": "glint",
+   "mesh": "glint.obj",
+   "specular": 1.0,
+   "shininess": 0.9,
+   "rgba": [
+    1.0,
+    1.0,
+    1.0,
+    0.88
+   ]
   }
  ],
- "made_from": {
-  "script": "tools/blender/make_real_sweets.py",
-  "blender": "4.2.16 LTS"
- }
+ "hit": [
+  [
+   0.01168,
+   0.03651,
+   0.00781,
+   -0.04671,
+   -0.00104,
+   -0.0011
+  ],
+  [
+   0.03504,
+   0.03331,
+   0.01094,
+   0.0,
+   -2e-05,
+   -0.00035
+  ],
+  [
+   0.01168,
+   0.03755,
+   0.00366,
+   0.04671,
+   -0.00083,
+   -0.00016
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/norip.py）"
 }

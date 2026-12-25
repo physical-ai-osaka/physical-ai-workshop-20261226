@@ -59,7 +59,7 @@ if not (V.WORKCELL / "meshes" / "manifest.json").exists() and (_Path(HERE) / "wo
 
 # カルパスの大きさは collect_real のときだけ使う（ほかの課題のハイチュウは、元の大きさ・形のまま）
 HICHEW_ORIG = dict(T.KINDS["hichew"])
-HICHEW_REAL = dict(T.KINDS["hichew"], label="カルパス", size=[0.0375, 0.009, 0.007], mass=0.012)
+HICHEW_REAL = dict(T.KINDS["hichew"], label="カルパス", size=[0.036, 0.0122, 0.0064], mass=0.012)
 
 
 def _use_kinds(task_name):
@@ -102,7 +102,7 @@ def _mesh_manifest(kind):
         elif p.get("textures"):
             p.pop("textures")
             p["rgba"] = SIDE.get(kind, [0.8, 0.8, 0.8, 1])
-    if kind in SIDE_FROM_PHOTO:  # 12/25: 横の面も、その回の上の面の包装の色（ミルクは白と赤、青いのは青、TIROL は黒）
+    if kind in SIDE_FROM_PHOTO and not man.get("hit"):  # 12/25: 横の面も、その回の上の面の包装の色（ミルクは白と赤、青いのは青、TIROL は黒）
         top = next((q for q in man["parts"] if q.get("textures")), None)
         if top:
             ti = _idx[0] % len(top["textures"])
@@ -250,7 +250,7 @@ def build(self, spec, rng):
 R.RealTask.build = build
 
 # ---- 机の緑のテープ（12/25 夜: 実機の机に貼った、作業する所の枠と、箱を置く所の十字。アームごとに少し違う → arms.py の tape）
-TAPE_RGBA = [float(v) for v in E("RL_TAPE", "0.50,0.49,0.40").split(",")] + [1.0]  # 薄い緑のマスキングテープ。arm2 の上のカメラで実機 RGB 123,164,121、シミュ 122,158,123 になるように合わせた
+TAPE_RGBA = [float(v) for v in E("RL_TAPE", "0.445,0.495,0.38").split(",")] + [1.0]  # 薄い緑のマスキングテープ。12/26: arm1 の色が落ち着いた後の写真（反射を除いて 119,144,130）に合わせた
 TAPE_H = 0.00015  # 厚さの半分（見た目だけ。当たり判定なし）
 
 
@@ -291,7 +291,9 @@ def _add_tape(spec):
 # ---- カメラごとの色の効き（実機の D435i と D405 で、同じ机が少し違う色に写る。写真の机の色の平均で合わせた）
 from robosim import cameras as _C  # noqa: E402
 import numpy as _np  # noqa: E402
-GAIN = {"overhead": _np.array([1.04, 1.09, 0.95]) * CAST * [0.95, 1.0, 1.04], "hand": _np.array(CAST) * [1.05, 1.0, 0.97]}  # 明るさの合わせ × カメラの色かぶり
+# 12/26: カメラを開いて数秒後の、色が落ち着いた後の実機の写真に合わせ直した（それまでは、開いた直後の緑っぽい色だった）。
+# arm1 の実機: 上のカメラ 机 125,122,120・テープ 125,149,136、手のカメラ 机 130,131,128
+GAIN = {"overhead": _np.array([0.901, 0.978, 1.224]), "hand": _np.array([0.876, 1.0, 1.176])}
 _shoot = _C.Shooter.shoot
 
 
@@ -303,6 +305,7 @@ def _shoot_gain(self, data, name, noise=True):
 
 
 _C.Shooter.shoot = _shoot_gain
+_C.Shooter.view_gain = lambda self, name: GAIN.get(name) if getattr(self, "_real", False) else None  # ブラウザの画面の、カメラの映像にも同じ色
 _sh_init = _C.Shooter.__init__
 
 
@@ -325,7 +328,25 @@ KP_R, KP_HL, KP_OFF = 0.006, 0.0215, -0.006  # ソーセージの半径、円柱
 _add_item = T._add_item
 
 
+def _add_scan(spec, name, kind, xy, yaw, index, base_z, hit_boxes):
+    """作ったお菓子（event/mesh/）: 見た目は Blender の形、当たり判定は長さの向きに区切った箱（重さは箱の体積で分ける）。"""
+    k = T.KINDS[kind]
+    body = spec.worldbody.add_body(name=name, pos=[xy[0], xy[1], base_z + k["size"][2] + 0.002],
+                                   quat=[math.cos(yaw / 2), 0, 0, math.sin(yaw / 2)])
+    body.add_freejoint()
+    mu = float(os.environ.get("ROBOSIM_SNACK_FRICTION", "0.9"))
+    vol = sum(h[0] * h[1] * h[2] for h in hit_boxes)
+    drawn = attach(spec, body, kind, index, dict(contype=0, conaffinity=0, mass=1e-6))
+    for h in hit_boxes:
+        body.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, size=h[:3], pos=h[3:], mass=k["mass"] * h[0] * h[1] * h[2] / vol,
+                      rgba=SIDE[kind], group=3 if drawn else 0, friction=[mu, 0.01, 0.001], condim=4,
+                      solref=[0.02, 0.6], solimp=[0.7, 0.95, 0.004, 0.5, 2])
+
+
 def _add_item_look(spec, name, kind, xy, yaw, index=0, base_z=0.0):
+    hit_boxes = (_mesh_manifest(kind) or {}).get("hit") if _on["v"] else None
+    if hit_boxes:
+        return _add_scan(spec, name, kind, xy, yaw, index, base_z, hit_boxes)
     if not _on["v"] or kind != "hichew":
         return _add_item(spec, name, kind, xy, yaw, index, base_z)
     k = T.KINDS[kind]
@@ -370,26 +391,30 @@ T._add_item = _add_item_look
 #   ばかうけ（栗山米菓、2枚入りの小袋）: 1袋 約 23g。透明な細長い袋（katemita.com の写真で長さ:幅 ≈ 2:1）、
 #   せんべい 1枚 約 9cm → 10×5.2×1.2cm と見積もり。12/24 の実機の上の写真で測ると、袋の長さは約 12.5cm（チロルで写真の大きく出る分を確かめて引いた）→ 12.5×5.2×1.2cm
 # 12/24 夜の実機の手のカメラ（10 か所）で、まわりの机からの高さを測った: チューキャン 約 15.5mm（袋がふくらむ）、チロル 約 14mm
-T.KINDS["tirol"]["size"] = [0.015, 0.015, 0.007]
-T.KINDS["chucan"] = dict(label="チューキャン", size=[0.041, 0.028, 0.0075], mass=0.013, long=True,
+T.KINDS["tirol"]["size"] = [0.0152, 0.015, 0.0063]  # 12/26: 写真 6 枚から（底 30mm、上 27mm、高さ 12.6mm）
+T.KINDS["chocoball"]["size"] = [0.0473, 0.0235, 0.01075]  # 12/26: 写真から 94.6×47×21.5mm
+T.KINDS["chucan"] = dict(label="チューキャン", size=[0.041, 0.0287, 0.0075], mass=0.013, long=True,
                          colors=[[0.30, 0.68, 0.92, 1], [0.55, 0.30, 0.70, 1]], parts=[], wrap=True)
-T.KINDS["bakauke"] = dict(label="ばかうけ", size=[0.0625, 0.026, 0.006], mass=0.023, long=True,
+T.KINDS["bakauke"] = dict(label="ばかうけ", size=[0.0603, 0.0295, 0.0059], mass=0.023, long=True,
                           colors=[[0.95, 0.55, 0.15, 1], [0.20, 0.45, 0.80, 1]], parts=[], wrap=True)
 # 12/25 夕に足したお菓子 8 種類（event/new_sweets.py。大きさは見当で、実物を測って直す）
 from robosim.event import new_sweets as _NS  # noqa: E402
 for _k, _v in _NS.KINDS.items():
     T.KINDS[_k] = dict(label=_v["label"], size=list(_v["size"]), mass=_v["mass"], long=_v["long"],
                        colors=_v["colors"], parts=[], wrap=True)
-    PHOTOS[_k] = list(_NS.PHOTOS[_k])
     SIDE[_k] = _v["side"]
 # 机に置くお菓子と数（RL_ITEMS で変えられる。例: "hichew:3,chocoball:3,tirol:3,bakauke:2,chucan:2"）
-# 12/25 夕: 前からの 5 種類に、新しい 8 種類を 1 つずつ足した（全部で 17 個）
+# 12/26: 16 種類を作った。全部は机に置けない（15 個以上だと、置けない配置が出る）ので、回ごと（seed ごと）に PICK 種類を選んで 1 つずつ置く。
+# RL_ITEMS を指定したときは、選ばずに全部置く
+PICK = 13
 ITEMS = [(k, int(n)) for k, n in (p.split(":") for p in os.environ.get(
-    "RL_ITEMS", "hichew:2,chocoball:1,tirol:2,bakauke:1,chucan:1,norip:1,kitkat:1,caramel:1,alphabet:1,"
-                "kakimochi:1,happyturn:1,thunder:1,jelly:1").split(","))]
+    "RL_ITEMS", "hichew:1,chocoball:1,tirol:1,norip:1,kitkat:1,caramel:1,alphabet:1,happyturn:1,thunder:1,jelly:1,"
+                "vc3000:1,arare:1,browntwist:1,okaki:1,bakauke:1,chucan:1").split(","))]
 _task = T.TASKS["collect_real"]
 _task.items = [k for k, n in ITEMS for _ in range(n)]
 _task.rule = {k: "blue_box" for k in _task.items}
+if "RL_ITEMS" not in os.environ:
+    _task.extra["pick"] = PICK
 # 12/25 夜: 早く終わったチームの次の課題 collect_sort。同じお菓子を、箱 2 つ（左右に並べたミニコンテナ）に分ける。
 # 左の箱（choco_box）にチョコ、右の箱（other_box）にチョコ以外。正しい箱は 1 個 +1 点、反対の箱は 1 個 -1 点、机に残すと 0 点。
 # どれがチョコかは、写真（色・形・大きさ）から自分たちで見分ける
@@ -401,4 +426,5 @@ T.TASKS["collect_sort"] = _replace(
                 "左の箱（choco_box）にチョコ（チロルチョコ・チョコボール・キットカット・アルファベットチョコ・ブラックサンダー）、"
                 "右の箱（other_box）にチョコ以外。正しい箱に入れたら 1 個 +1 点、反対の箱は 1 個 -1 点、机に残すと 0 点。",
     items=list(_task.items), rule={k: ("choco_box" if k in CHOCO else "other_box") for k in set(_task.items)},
-    extra=dict(_task.extra, penalty=True, boxes=["choco_box", "other_box"]))
+    extra=dict(_task.extra, penalty=True, boxes=["choco_box", "other_box"],
+               **({"pick": PICK - 1} if "pick" in _task.extra else {})))  # 箱が 2 つで机がせまいので、1 つ少なく

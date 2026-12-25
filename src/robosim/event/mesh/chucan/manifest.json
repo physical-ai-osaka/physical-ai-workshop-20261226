@@ -1,18 +1,73 @@
 {
  "parts": [
   {
-   "name": "pouch",
-   "mesh": "pouch.obj",
-   "textures": [
-    "chucan_0.png",
-    "chucan_1.png"
-   ],
+   "name": "body",
+   "mesh": "body.obj",
    "specular": 0.6,
-   "shininess": 0.75
+   "shininess": 0.8,
+   "textures": [
+    "chucan_body.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "seal",
+   "mesh": "seal.obj",
+   "specular": 0.5,
+   "shininess": 0.7,
+   "textures": [
+    "chucan_seal.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "glint",
+   "mesh": "glint.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    1.0,
+    1.0,
+    1.0,
+    0.75
+   ]
   }
  ],
- "made_from": {
-  "script": "tools/blender/make_real_sweets.py",
-  "blender": "4.2.16 LTS"
- }
+ "hit": [
+  [
+   0.0082,
+   0.027,
+   0.002,
+   -0.0328,
+   0,
+   -0.0045
+  ],
+  [
+   0.0246,
+   0.0262,
+   0.0066,
+   0,
+   0,
+   -0.0009
+  ],
+  [
+   0.0082,
+   0.027,
+   0.0025,
+   0.0328,
+   0,
+   -0.004
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/chucan.py）"
 }

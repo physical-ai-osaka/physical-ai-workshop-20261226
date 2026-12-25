@@ -290,13 +290,6 @@ def make_kitkat(tex, out):
     return _bag("kitkat", out, top, seal=0.005, seed=22, spec=0.65, shin=0.8)
 
 
-def make_kakimochi(tex, out):
-    # 透けた小袋に、いろいろな形のかきもち（大きなでこぼこ）
-    def top(hx, hy, hz):
-        pts = _rand_pts(18, hx, hy, 23)
-        return lambda X, Y: np.minimum(_lumps(X, Y, hz * 0.35, pts, hz * 0.65, 0.009), hz)
-    return _bag("kakimochi", out, top, seal=0.008, seed=23, spec=0.65, shin=0.8)
-
 
 def make_happyturn(tex, out):
     # 両端をねじった包み。真ん中に、楕円の平たいせんべい
@@ -354,7 +347,7 @@ def make_alphabet(tex, out):
 
 
 NEW_BUILDERS = {"norip": make_norip, "kitkat": make_kitkat, "caramel": make_caramel, "alphabet": make_alphabet,
-                "kakimochi": make_kakimochi, "happyturn": make_happyturn, "thunder": make_thunder, "jelly": make_jelly}
+                "happyturn": make_happyturn, "thunder": make_thunder, "jelly": make_jelly}
 
 
 BUILDERS = {"hichew": make_karupasu, "chucan": make_chucan, "bakauke": make_bakauke,

@@ -1,0 +1,42 @@
+{
+ "parts": [
+  {
+   "name": "box",
+   "mesh": "box.obj",
+   "specular": 0.5,
+   "shininess": 0.8,
+   "textures": [
+    "vc3000_box.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "glint",
+   "mesh": "glint.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    1.0,
+    1.0,
+    0.94,
+    0.5
+   ]
+  }
+ ],
+ "hit": [
+  [
+   0.0496,
+   0.0124,
+   0.0085,
+   0.0,
+   0.0,
+   0.0
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/vc3000.py）"
+}

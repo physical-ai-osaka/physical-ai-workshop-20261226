@@ -1,20 +1,112 @@
 {
  "parts": [
   {
-   "name": "pouch",
-   "mesh": "pouch.obj",
+   "name": "jelly",
+   "mesh": "jelly.obj",
+   "specular": 0.1,
+   "shininess": 0.2,
    "textures": [
-    "jelly_0.png",
-    "jelly_1.png",
-    "jelly_2.png",
-    "jelly_3.png"
+    "jelly_jelly.png"
    ],
-   "specular": 0.8,
-   "shininess": 0.9
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "skin",
+   "mesh": "skin.obj",
+   "specular": 0.25,
+   "shininess": 0.5,
+   "rgba": [
+    0.74,
+    0.75,
+    0.44,
+    0.25
+   ]
+  },
+  {
+   "name": "ink",
+   "mesh": "ink.obj",
+   "specular": 0.3,
+   "shininess": 0.5,
+   "textures": [
+    "jelly_ink.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "film",
+   "mesh": "film.obj",
+   "specular": 1.0,
+   "shininess": 0.95,
+   "rgba": [
+    0.9,
+    0.94,
+    0.97,
+    0.1
+   ]
+  },
+  {
+   "name": "fin",
+   "mesh": "fin.obj",
+   "specular": 1.0,
+   "shininess": 0.9,
+   "textures": [
+    "jelly_fin.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    0.22
+   ]
+  },
+  {
+   "name": "glint",
+   "mesh": "glint.obj",
+   "specular": 1,
+   "shininess": 0.9,
+   "rgba": [
+    1.0,
+    1.0,
+    1.0,
+    0.93
+   ]
   }
  ],
- "made_from": {
-  "script": "tools/blender/make_real_sweets.py",
-  "blender": "4.2.16 LTS"
- }
+ "hit": [
+  [
+   0.006,
+   0.01314,
+   0.00238,
+   -0.02402,
+   0.00032,
+   0.00282
+  ],
+  [
+   0.018,
+   0.01196,
+   0.00685,
+   0.0,
+   0.00065,
+   -7e-05
+  ],
+  [
+   0.006,
+   0.01268,
+   0.00439,
+   0.02402,
+   -0.00091,
+   3e-05
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/jelly.py）"
 }

@@ -1,32 +1,130 @@
 {
  "parts": [
   {
-   "name": "top",
-   "mesh": "top.obj",
-   "textures": [
-    "alphabet_0.png",
-    "alphabet_1.png",
-    "alphabet_2.png",
-    "alphabet_3.png"
-   ],
-   "specular": 0.7,
-   "shininess": 0.85
+   "name": "choco",
+   "mesh": "choco.obj",
+   "specular": 0.25,
+   "shininess": 0.4,
+   "rgba": [
+    0.33,
+    0.235,
+    0.2,
+    1.0
+   ]
   },
   {
-   "name": "side",
-   "mesh": "side.obj",
-   "rgba": [
-    0.8,
-    0.8,
-    0.8,
-    1
+   "name": "wrap",
+   "mesh": "wrap.obj",
+   "specular": 0.6,
+   "shininess": 0.9,
+   "textures": [
+    "alphabet_wrap.png"
    ],
+   "rgba": [
+    1,
+    1,
+    1,
+    0.8
+   ]
+  },
+  {
+   "name": "film",
+   "mesh": "film.obj",
+   "specular": 0.9,
+   "shininess": 0.9,
+   "textures": [
+    "alphabet_film.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    0.3
+   ]
+  },
+  {
+   "name": "neck",
+   "mesh": "neck.obj",
+   "specular": 0.9,
+   "shininess": 0.9,
+   "textures": [
+    "alphabet_neck.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    0.7
+   ]
+  },
+  {
+   "name": "tail_r",
+   "mesh": "tail_r.obj",
    "specular": 0.7,
-   "shininess": 0.85
+   "shininess": 0.8,
+   "textures": [
+    "alphabet_tail_r.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "tail_l",
+   "mesh": "tail_l.obj",
+   "specular": 0.7,
+   "shininess": 0.8,
+   "textures": [
+    "alphabet_tail_l.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "print",
+   "mesh": "print.obj",
+   "specular": 0.2,
+   "shininess": 0.3,
+   "rgba": [
+    0.07,
+    0.05,
+    0.05,
+    1.0
+   ]
   }
  ],
- "made_from": {
-  "script": "tools/blender/make_real_sweets.py",
-  "blender": "4.2.16 LTS"
- }
+ "hit": [
+  [
+   0.0069,
+   0.00561,
+   0.00295,
+   -0.0276,
+   0.00703,
+   -0.00165
+  ],
+  [
+   0.0207,
+   0.00883,
+   0.00813,
+   0.0,
+   0.00107,
+   -0.00013
+  ],
+  [
+   0.0069,
+   0.01141,
+   0.0036,
+   0.0276,
+   0.00056,
+   -0.00422
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/alphabet.py）"
 }
