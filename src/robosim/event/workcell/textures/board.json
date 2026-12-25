@@ -1,0 +1,55 @@
+{
+ "tile": 1.024,
+ "m_per_tile": 1.024,
+ "px": 2048,
+ "m_per_px": 0.0005,
+ "axes": "image v (down the rows) along FK x, u along FK y: how MuJoCo texuniform lays it on the board top (checked against the D405 view: the grain runs along x); build_blend.tex_image turns its mapping 90 deg to match",
+ "seamless": true,
+ "seam_check": {
+  "wrap_edge_dL": 1.52,
+  "interior_neighbour_dL": 1.42
+ },
+ "albedo_srgb_mean": [
+  160,
+  137,
+  112
+ ],
+ "albedo_lab_mean": [
+  58.5,
+  4.9,
+  16.8
+ ],
+ "albedo_L_sd": 2.74,
+ "height": "board_height.png (16 bit, grain high-pass, 0.5 = mean)",
+ "normal": "board_normal.png (OpenGL +y, tangent u=x)",
+ "roughness": "board_roughness.png",
+ "height_m": 0.0002,
+ "kind": "birch plywood under matte varnish, from the 12/05 D405 frames (stand_look2/survey, cup1_look*/survey, s2_real*/look, look2, pre): rectified onto each frame's own depth plane at 0.5 mm/px, objects / shadows / vignetting removed (5 cm low-pass divided out), 176 px blocks quilted toroidally",
+ "colour_targets": {
+  "overhead_video0_dev6": {
+   "L": 54.2,
+   "a": 4.5,
+   "b": 6.5
+  },
+  "hand_d405": {
+   "L": "51-60",
+   "a": -2.5,
+   "b": -1.5
+  },
+  "note": "board.png is the albedo the MuJoCo sim needs for video0 (with camera_gains video0) to see L*a*b* 54/4.5/6.5 on the dev6 patch; the D405 colour comes from camera_gains hand"
+ },
+ "real_board_plane": {
+  "z_fk_m": "0.013-0.021 (D405 depth, 30 frames; FK desk 0.028)",
+  "tilt_deg": "3.1-4.6"
+ },
+ "board_to_floor_m": "0.204-0.213 (D405 depth, 26 frames)",
+ "twin_albedo_scale": [
+  0.84,
+  0.9,
+  1.13
+ ],
+ "contrast": 1.2,
+ "lowfreq_sd": 0.03,
+ "contrast_note": "photo grain x1.2; plus a synthetic 3-25 cm wood-figure shading (3 % sd, stretched along the grain) in place of what the 5 cm light flattening removed",
+ "twin_note": "Blender (build_blend mat_photo): albedo x twin_albedo_scale (RGB, linear) = video0 white balance (camera_gains video0 ^1.6), overhead_cal rendered at exposure -2.0 EV"
+}

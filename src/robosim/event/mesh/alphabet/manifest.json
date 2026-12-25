@@ -1,0 +1,32 @@
+{
+ "parts": [
+  {
+   "name": "top",
+   "mesh": "top.obj",
+   "textures": [
+    "alphabet_0.png",
+    "alphabet_1.png",
+    "alphabet_2.png",
+    "alphabet_3.png"
+   ],
+   "specular": 0.7,
+   "shininess": 0.85
+  },
+  {
+   "name": "side",
+   "mesh": "side.obj",
+   "rgba": [
+    0.8,
+    0.8,
+    0.8,
+    1
+   ],
+   "specular": 0.7,
+   "shininess": 0.85
+  }
+ ],
+ "made_from": {
+  "script": "tools/blender/make_real_sweets.py",
+  "blender": "4.2.16 LTS"
+ }
+}

@@ -1,0 +1,332 @@
+"""試作: 実機の机（arm2、12/24）に合わせた課題 collect_real。staff repo の src に入れる前の、実行時の足し算。
+
+実機と同じにしたこと
+- 箱: 箱（blue_box。実物は半透明のミニコンテナ）・緑の箱の場所・大きさ・壁の高さを、実機の上のカメラで測った値に（実機 realrun.py の BOXES と同じ）
+- scene.boxes() の position は「ここで放せば入る点」（実機と同じ値）。箱の真ん中は inner_center に入れる
+- 置き方（12/24 に変更）: トレイは使わない。箱を机の真ん中（腕の正面）に置き、お菓子は箱のまわりの机の上に、
+  箱から 5cm 以上離してばらまく
+- 毎回ばらつく所: お菓子の場所と向き、箱の場所 ±1.5cm（シードで変わる）
+- 上のカメラのずれ（hard_sim_patch と同じ: 1.5cm の決まった向き＋物ごと 0.6cm、向き 8 度）
+- 速さ（12/25 に関節 0.3 rad/s へ上げ、区切らずに 1 回で動かすようにした arm2 で測り直した）: 1 回の move_to は
+  止まって直すまでの 3 秒＋手先 0.13 m/s（10cm で 4 秒、35cm で 5 秒、40cm で 6 秒）
+- 近くで見直す: 実機は手のカメラの起動に 15 秒ほどかかる → 14 秒を足す
+決まり: 取れた数だけもらえる（どの種類も箱 blue_box へ）。5 分。
+"""
+import os
+import sys
+
+import mujoco
+import numpy as np
+
+from . import hard  # noqa: E402,F401  (寄せた置き方、上のカメラのずれ)
+
+from robosim import api as A  # noqa: E402
+from robosim import sim as S  # noqa: E402
+from robosim import tasks as T  # noqa: E402
+
+REAL_BOXES = {  # 中心 x, y、内側の半分 x, y、壁の高さ、放す点 x, y（実機 12/22 測定、Y_FIX 込み）
+    # 箱: ダイソー「ミニコンテナ（ナチュラル）」JAN 4993593015420。内寸 11.6×14.6cm、高さ 8.7cm（12/24 の商品の表示）。
+    # 12/24 夜の実機の手のカメラでは、縁の上が机から約 80mm に写った（箱ではなく、カメラの測り方のずれ。調べ中）
+    "blue_box": ((0.33, 0.0), (0.058, 0.073), 0.087, (0.32, 0.0)),  # 12/24: 机の真ん中（腕の正面）。長い辺が左右（y）。
+    # 上の縁の外側は 142×170mm（12/24 夜の実機の手のカメラ2か所と上の色の写真で測った）。内寸 11.6×14.6 に壁 8mm・つば 6mm で 144×174mm
+    "green_box": ((0.37, -0.321), (0.058, 0.073), 0.087, (0.33, -0.29)),
+    # 12/25 夜: 早く終わったチームの次の課題 collect_sort。同じミニコンテナを 2 つ、机の真ん中に左右に並べる
+    # （外形 14.4×17.4cm、長い辺が左右。真ん中どうし 20cm で、間が約 2.6cm）。左にチョコ、右にチョコ以外
+    "choco_box": ((0.33, 0.10), (0.058, 0.073), 0.087, (0.32, 0.10)),
+    "other_box": ((0.33, -0.10), (0.058, 0.073), 0.087, (0.32, -0.10)),
+}
+T.BOXES["choco_box"] = dict(T.BOXES["blue_box"], label="左の箱（チョコ）")
+T.BOXES["other_box"] = dict(T.BOXES["blue_box"], label="右の箱（チョコ以外）")
+PAIR = ("choco_box", "other_box")  # 2 つの箱は、並べたまま一緒にずれる（係の人が 2 つ並べて置く）
+TRAY = None  # 12/24: トレイは使わない
+DROP = {n: v[3] for n, v in REAL_BOXES.items()}  # 今の回の放す点（build でずらす）
+
+for n, (c, h, w, _d) in REAL_BOXES.items():
+    T.BOXES[n] = dict(T.BOXES[n], pos=c, half=h, wall=w)
+
+# 当日は係の人が手で並べ直すので、毎回ばらつく所もシードで変える
+SHIFT_BOX = 0.04    # 箱の場所 ±4cm（放す点も一緒に動く）。12/25: 回ごとに箱の場所が変わるかもしれない
+# 実機は、その回の箱の場所を上のカメラで測る（realrun）。測った場所は本当の場所から 1cm くらいずれる。
+# scene.boxes() と、箱の壁に当たる動きを断る判定は、この「測った場所」を使う（実機と同じ）
+SEEN_ERR = 0.01
+T.LEVELS[99] = dict(T.LEVELS[3])
+
+
+def _jitter(rng):
+    """箱を少しずらす。並べた 2 つの箱（PAIR）は一緒に ±4cm、それぞれさらに ±1cm（重ならない）。"""
+    pair = rng.uniform(-SHIFT_BOX, SHIFT_BOX, 2)
+    for n, (c, _h, _w, d) in REAL_BOXES.items():
+        bx, by = (pair + rng.uniform(-0.01, 0.01, 2)) if n in PAIR else rng.uniform(-SHIFT_BOX, SHIFT_BOX, 2)
+        T.BOXES[n]["pos"] = (c[0] + bx, c[1] + by)
+        DROP[n] = (d[0] + bx, d[1] + by)
+        T.BOXES[n]["seen"] = tuple(float(v) for v in rng.uniform(-SEEN_ERR, SEEN_ERR, 2))
+
+
+# お菓子を置く所: 机の上の、腕の届く所（動ける範囲より少し内側）。箱から GAP 以上、腕の台座のそばは避ける
+AREA = ((0.15, 0.45), (-0.40, 0.40))
+# 12/25 夕: お菓子は、土台から REACH_R の円の中に置く（どの向きのグリッパでも、机の近くで届く所。arm1 の実機の IK で
+# z 5cm が 50cm、z 12cm が 46cm）。それまでは前 19〜43cm・左右 ±27cm の四角で、お菓子 15 個は入らなかった
+REACH_R = 0.45
+GAP = 0.05          # 箱の壁の外側から、お菓子のいちばん近い所まで
+# 箱が 2 つ（collect_sort）のときは、机の空きが減るので少し詰める（30 回のうち 30 回置ける。0.05/0.45 では 0 回）
+GAP_TWO, REACH_R_TWO = 0.03, 0.47
+WALL_T = 0.008      # 箱の壁の厚み
+ARM_ZONE = (0.25, 0.12)  # x がこれより小さく、|y| がこれより小さい所は、腕の台座のそば（上のカメラでも数えない）
+
+
+def _foot(kind):
+    if kind == "hichew":  # カルパスの袋（real_look の KP_POUCH）: 75×18mm
+        return 0.0375, 0.009
+    k = T.KINDS[kind]
+    if k.get("shape") == "cylinder":
+        return k["size"][0], k["size"][0]
+    return max(k["size"][:2]), min(k["size"][:2])
+
+
+def _rect_hit(a, b, margin):
+    """向きのある長方形 2 つ（中心・向き・半分の長さ 2 つ）が、margin より近いか（分離軸で調べる）。"""
+    (pa, ya, ra, wa), (pb, yb, rb, wb) = a, b
+    d = np.asarray(pb) - np.asarray(pa)
+    axes = [np.array([np.cos(t), np.sin(t)]) for t in (ya, ya + np.pi / 2, yb, yb + np.pi / 2)]
+    for ax in axes:
+        ext = lambda y, r, w: r * abs(np.cos(y) * ax[0] + np.sin(y) * ax[1]) + w * abs(-np.sin(y) * ax[0] + np.cos(y) * ax[1])
+        if abs(d @ ax) > ext(ya, ra, wa) + ext(yb, rb, wb) + margin:
+            return False
+    return True
+
+
+def _scatter_around_box(rng, kinds, boxes=("blue_box",)):
+    """箱のまわりに、重ならないように 1 つずつ置く（お菓子どうしは 1cm 以上あける。向きを決めた長方形で調べる）。"""
+    rects = [(T.BOXES[b]["pos"], T.box_half(b)) for b in boxes]
+    gap, reach = (GAP, REACH_R) if len(boxes) < 2 else (GAP_TWO, REACH_R_TWO)
+    # 12/25 夕: 大きい物から置く（15 個だと、小さい物を先に散らすと大きい袋の入る所が無くなる）。返す順は kinds のまま
+    order = sorted(range(len(kinds)), key=lambda i: -np.prod(_foot(kinds[i])))
+    for _ in range(200):
+        placed = []
+        for kind in (kinds[i] for i in order):
+            r, w = _foot(kind)
+            for _try in range(400):
+                x, y = rng.uniform(*AREA[0]), rng.uniform(*AREA[1])
+                yaw = float(rng.uniform(-np.pi, np.pi))
+                c, sn = abs(np.cos(yaw)), abs(np.sin(yaw))
+                ex, ey = r * c + w * sn, r * sn + w * c  # 向きを決めた後の、x・y の向きの半分の長さ
+                if any(abs(x - bx) < hx + WALL_T + gap + ex and abs(y - by) < hy + WALL_T + gap + ey
+                       for (bx, by), (hx, hy) in rects):
+                    continue
+                if x < ARM_ZONE[0] + ex and abs(y) < ARM_ZONE[1] + ey:
+                    continue
+                if np.hypot(x, y) + r > reach:  # お菓子のいちばん遠い端まで、円の中
+                    continue
+                if any(_rect_hit(((x, y), yaw, r, w), q, 0.01) for q in placed):
+                    continue
+                placed.append(((x, y), yaw, r, w))
+                break
+            else:
+                break
+        if len(placed) == len(kinds):
+            back = [None] * len(kinds)
+            for i, q in zip(order, placed):
+                back[i] = q
+            return [(np.array(p), yaw) for p, yaw, _r, _w in back]
+    raise RuntimeError("お菓子を置く場所が足りません")
+
+
+class RealTask(T.Task):
+    def build(self, spec, rng):
+        _jitter(rng)
+        for box in self.boxes:
+            T._add_box(spec, box)
+        spots = _scatter_around_box(rng, self.items, self.boxes)
+        names, counts = [], {}
+        for kind, (xy, yaw) in zip(self.items, spots):
+            counts[kind] = counts.get(kind, 0) + 1
+            name = f"{kind}_{counts[kind]}"
+            T._add_item(spec, name, kind, xy, yaw, counts[kind] - 1, base_z=0.0)
+            names.append(name)
+        return names
+
+
+items = ["hichew"] * 3 + ["chocoball"] * 3 + ["tirol"] * 3
+T.BOXES["blue_box"]["label"] = "箱（ミニコンテナ）"  # 12/25: 名前は前の課題の blue_box のまま。実物は青ではない（半透明）
+# 実機の机の課題（どちらも同じ机・同じ箱・同じお菓子。collect_sort は早く終わったチームの次の課題、12/25 夜）
+REAL_TASKS = ("collect_real", "collect_sort")
+T.TASKS["collect_real"] = RealTask(
+    "collect_real",
+    "実機の机と同じ置き方。5分のあいだに、机の上のお菓子をできるだけたくさん箱（blue_box。色は青ではなく、半透明の"
+    "ミニコンテナ）へ入れる。どの種類でもよい。箱は机の真ん中にあり、お菓子はそのまわりに置いてある。上のカメラは実物と同じくらい正確でない。",
+    items, {k: "blue_box" for k in items},
+    extra=dict(timed=True, time_limit=300.0, boxes=["blue_box"]),  # 実機の机のコンテナは1つ（12/24）
+)
+T.TASKS["collect_hard"] = T.TASKS["collect_hard"]  # 残す
+
+# 上のカメラの見つけ方: 実機（realrun.py の scene.objects、12/24）と同じ決まりにする
+#   大きさは 6 割違っても近い種類とみなす → 大きい物から、3cm 以内の破片は 1 つにまとめる
+#   → トレイのふちから 3cm 以内は数えない（ふちが細い物に見えるため）・台座のそばも数えない
+import math  # noqa: E402
+
+from robosim import cameras, perception  # noqa: E402
+
+_base_meas = hard._orig
+
+
+def _real_measure(self):
+    if self.task is None or self.task.name not in REAL_TASKS:
+        return _base_meas(self)
+    color, depth, T = self._shooter.shoot(self.data, "overhead")
+    boxes, solid = self.fixtures()
+    raw = perception.detect(color, depth, cameras.K(self.cams["overhead"]), T, 0.0, kinds=self.kind_sizes(),
+                            boxes=boxes, solid=solid, min_h=0.006, tolerance=0.6)
+    raw.sort(key=lambda f: -f["size_mm"][0] * f["size_mm"][1])
+    found = []
+    for f in raw:
+        if all(math.hypot(f["position"][0] - g["position"][0], f["position"][1] - g["position"][1]) > 0.03 for g in found):
+            found.append(f)
+    found.sort(key=lambda f: (f["position"][0], f["position"][1]))
+    self._measured, count, out = {}, {}, []
+    for f in found:
+        x, y, z = f["position"]
+        if not (0.18 < x < 0.50 and -0.38 < y < 0.38):  # 机の上の、腕が届く辺りだけ（実機と同じ）
+            continue
+        if x < 0.24 and abs(y) < 0.11:  # 腕のそば
+            continue
+        k = f["kind"]
+        name = f"{k}_{count.get(k, 0)}"
+        count[k] = count.get(k, 0) + 1
+        self._measured[name] = f
+        in_box = None
+        for b in self.task.boxes:
+            hx, hy = T_.box_half(b)
+            if abs(x - T_.BOXES[b]["pos"][0]) < hx and abs(y - T_.BOXES[b]["pos"][1]) < hy:
+                in_box = b
+        out.append(dict(name=name, kind=k, label=T_.KINDS[k]["label"], position=[round(float(v), 3) for v in (x, y, z)],
+                        angle=round(f["angle_deg"]), in_box=in_box))
+    return out
+
+
+T_ = T
+hard._orig = _real_measure
+
+# 上のカメラのずれを collect_real にも
+_meas = hard.measure_objects
+
+
+def measure_objects(self):
+    if self.task is not None and self.task.name in REAL_TASKS:
+        os.environ["ROBOSIM_OVERHEAD_ERR"] = "1"
+    return _meas(self)
+
+
+S.Sim.measure_objects = measure_objects
+
+# 測るときに除く所: トレイも（実機と同じ）
+_fix = S.Sim.fixtures
+
+
+def fixtures(self):
+    boxes, solid = _fix(self)
+    if self.task is not None and self.task.name in REAL_TASKS:
+        pass  # 12/24: トレイは使わない
+    return boxes, solid
+
+
+S.Sim.fixtures = fixtures
+
+# scene.boxes(): position は放す点（実機と同じ）
+_boxes = S.Sim.boxes
+
+
+def boxes(self):
+    out = _boxes(self)
+    if self.task is not None and self.task.name in REAL_TASKS:
+        for b in out:
+            if b["name"] in REAL_BOXES:
+                ex, ey = T.BOXES[b["name"]].get("seen", (0.0, 0.0))
+                b["inner_center"] = [b["position"][0] + ex, b["position"][1] + ey, b["position"][2]]
+                b["position"] = [DROP[b["name"]][0] + ex, DROP[b["name"]][1] + ey, 0.0]
+    return out
+
+
+S.Sim.boxes = boxes
+
+# 速さと止まる時間（実機に合わせる）
+_move = A.Robot._move_to
+
+
+V_TIP, STOP_S = 0.13, 3.0  # 実機 arm2（関節 0.3 rad/s、区切りなし、12/25）: 手先の速さ、1 回ごとに止まって直す時間
+
+
+def _move_to(self, position, speed=0.10):
+    s = self._sim
+    if s.task is not None and s.task.name in REAL_TASKS:
+        saved = (A.MAX_SPEED, A.HOLD_SPEED)
+        A.MAX_SPEED = A.HOLD_SPEED = V_TIP
+        try:
+            _move(self, position, V_TIP)
+        finally:
+            A.MAX_SPEED, A.HOLD_SPEED = saved
+        s._advance(STOP_S - 0.3)  # _move の中で 0.3 秒待つ分を引く
+        return
+    _move(self, position, speed)
+
+
+A.Robot._move_to = _move_to
+
+# カメラ: arm2 の実物の値（12/24 に pyrealsense2 で 640x480 の値を読んだ。realrun も 640x480 で撮る）
+#   上: d435i_arm2.json の T_base_cam（12/20）。手: d405_arm2_handeye.json の T_grip_cam
+ARM2_CAMS = {
+    "overhead": dict(width=640, height=480, fx=609.0418, fy=608.0938, cx=318.9049, cy=250.2858,
+                     T_base_cam=[[-0.022707, -0.999499, -0.022049, 0.273071], [-0.998095, 0.023929, -0.056863, 0.021703],
+                                 [0.057362, 0.020716, -0.998138, 0.796159], [0, 0, 0, 1]]),
+    "hand": dict(width=640, height=480, fx=392.4184, fy=391.7737, cx=317.7246, cy=232.8207,
+                 T_grip_cam=[[-0.009935, -0.479485, 0.877495, -0.104574], [-0.999889, 0.014504, -0.003396, 0.009277],
+                             [-0.011099, -0.877431, -0.479575, 0.098344], [0, 0, 0, 1]]),
+}
+from robosim import cameras as C  # noqa: E402
+
+_load = C.load
+_real_cams = {"on": False}
+
+
+def load():
+    cams = _load()
+    if _real_cams["on"]:
+        # 12/25 夜: ARM2_CAMS は arm2 の値。arm1 を選んでも arm2 のカメラの位置・向き・手の中身の値になっていた
+        #（arm1 の上の写真は奥ほどずれ、手のカメラの机は 2〜5mm 低く出た）。arm1 では arms.py の arm1 の値を使う
+        from robosim import arms
+        if arms.current() == "arm2":
+            for k, v in ARM2_CAMS.items():
+                cams[k].update(v)
+            # 12/25 夜: 上のカメラの位置は arms.py の値（実機 realrun が参加者に渡す T と同じ。校正に、机の上で測った
+            # x_fix +0.011・y_fix +0.014 を足した値）。ARM2_CAMS の T（0.273071 / 0.021703）は、直しを足す前の値だった
+            cams["overhead"]["T_base_cam"] = [list(r) for r in arms.get()["T_base_cam"]]
+        else:
+            a = arms.get()
+            cams["overhead"]["T_base_cam"] = [list(r) for r in a["T_base_cam"]]
+            cams["hand"]["T_grip_cam"] = [list(r) for r in a["T_grip_cam"]]
+    return cams
+
+
+C.load = load
+_build_sim = S.Sim._build
+
+
+def _build_real(self, task, seed):
+    _real_cams["on"] = task is not None and task.name in REAL_TASKS
+    try:
+        return _build_sim(self, task, seed)
+    finally:
+        _real_cams["on"] = False
+
+
+S.Sim._build = _build_real
+
+# カメラの絵に、手先の目印（赤い点）を写さない
+_shooter_init = C.Shooter.__init__
+
+
+def _shooter_init2(self, *a, **k):
+    _shooter_init(self, *a, **k)
+    self.option.sitegroup[:] = 0
+
+
+C.Shooter.__init__ = _shooter_init2

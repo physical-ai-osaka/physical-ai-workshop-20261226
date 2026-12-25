@@ -1,0 +1,45 @@
+{
+ "tile": 1.0,
+ "m_per_tile": 1.0,
+ "px": 2048,
+ "m_per_px": 0.000488,
+ "u_axis": "x (image columns along the FK x axis; the board's grain runs along x)",
+ "seamless": true,
+ "seam_check": {
+  "wrap_edge_dL": 6.94,
+  "interior_neighbour_dL": 6.76
+ },
+ "albedo_srgb_mean": [
+  60,
+  61,
+  59
+ ],
+ "albedo_lab_mean": [
+  25.6,
+  -1.2,
+  1.3
+ ],
+ "albedo_L_sd": 6.71,
+ "height": "floor_height.png (16 bit, grain high-pass, 0.5 = mean)",
+ "normal": "floor_normal.png (OpenGL +y, tangent u=x)",
+ "roughness": "floor_roughness.png",
+ "height_m": 0.0002,
+ "kind": "office loop-pile carpet tiles, from the 12/05 D405 frames where they look past the board edge: rectified onto the floor plane fitted in each frame's depth (0.204-0.213 m below the board) at 0.6 mm/px, cables / board / shadows removed, 176 px blocks quilted toroidally",
+ "colour_targets": {
+  "overhead_video0_dev6": {
+   "L": 24.2,
+   "a": 0.0,
+   "b": -4.2,
+   "L_sd": 6.7,
+   "note": "carpet pixels beside the board in dev6"
+  }
+ },
+ "note": "floor.png = the albedo for the MuJoCo sim under video0 gains (board-derived light factor); the real floor is 0.204-0.213 m below the board top (sim cell() assumes 0.12)",
+ "twin_albedo_scale": [
+  0.84,
+  0.9,
+  1.13
+ ],
+ "layout": "2 x 2 carpet tiles of 0.5 m, alternate ones turned 90 deg (as laid in the room), seams darkened 25 %",
+ "twin_note": "Blender (build_blend mat_photo): albedo x twin_albedo_scale (RGB, linear) = video0 white balance (camera_gains video0 ^1.6), overhead_cal rendered at exposure -2.0 EV"
+}

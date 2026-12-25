@@ -1,0 +1,28 @@
+{
+ "tile": 0.2,
+ "m_per_tile": 0.2,
+ "px": 1024,
+ "kind": "procedural bead-blasted clear-anodised aluminium (G-Fun pipe)",
+ "albedo_lab": [
+  79.8,
+  0.0,
+  -2.0
+ ],
+ "albedo_srgb_mean": [
+  196,
+  197,
+  201
+ ],
+ "real_reference": "dev8.png (12/05 overhead rig, frame pipe in view): lit side L 64-68, shade 46-48, a +2..+6, b -3..-6 (camera WB not calibrated): neutral silver, slightly cool",
+ "normal": "aluminium_normal.png (OpenGL, +y up)",
+ "roughness": "aluminium_roughness.png (0.30-0.45)",
+ "u_axis": "x",
+ "seamless": true,
+ "height": "aluminium_height.png (16 bit)",
+ "height_m": 5e-05,
+ "twin_albedo_scale": [
+  1.38,
+  1.38,
+  1.38
+ ]
+}

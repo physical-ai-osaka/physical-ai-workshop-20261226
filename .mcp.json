@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "robosim": {
+      "command": "uv",
+      "args": ["run", "robosim", "mcp"]
+    }
+  }
+}

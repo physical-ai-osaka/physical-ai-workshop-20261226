@@ -1,0 +1,31 @@
+{
+ "parts": [
+  {
+   "name": "top",
+   "mesh": "top.obj",
+   "textures": [
+    "tirol_0.png",
+    "tirol_1.png",
+    "tirol_2.png"
+   ],
+   "specular": 0.5,
+   "shininess": 0.6
+  },
+  {
+   "name": "side",
+   "mesh": "side.obj",
+   "rgba": [
+    0.12,
+    0.12,
+    0.13,
+    1
+   ],
+   "specular": 0.5,
+   "shininess": 0.6
+  }
+ ],
+ "made_from": {
+  "script": "tools/blender/make_real_sweets.py",
+  "blender": "4.2.16 LTS"
+ }
+}

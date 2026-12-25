@@ -1,0 +1,29 @@
+{
+ "parts": [
+  {
+   "name": "top",
+   "mesh": "top.obj",
+   "textures": [
+    "chocoball_0.png"
+   ],
+   "specular": 0.3,
+   "shininess": 0.4
+  },
+  {
+   "name": "side",
+   "mesh": "side.obj",
+   "rgba": [
+    0.93,
+    0.76,
+    0.18,
+    1
+   ],
+   "specular": 0.3,
+   "shininess": 0.4
+  }
+ ],
+ "made_from": {
+  "script": "tools/blender/make_real_sweets.py",
+  "blender": "4.2.16 LTS"
+ }
+}

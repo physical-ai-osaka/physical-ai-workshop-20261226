@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.egg-info/
+outputs/
+# アームのモデルは再配布しない。uv run robosim setup で各自が取ってくる
+src/robosim/assets/rebot_b601_rs/
+local_assets/
+
+# 提出先の URL とチーム名（robosim submit が覚える）。公開しない
+.robosim_submit.json
+
+# MuJoCo が書く記録（Mac などで警告が出たとき）
+MUJOCO_LOG.TXT
+.robosim_arm.json

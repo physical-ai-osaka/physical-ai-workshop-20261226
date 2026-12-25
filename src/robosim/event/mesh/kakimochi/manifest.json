@@ -1,0 +1,17 @@
+{
+ "parts": [
+  {
+   "name": "pouch",
+   "mesh": "pouch.obj",
+   "textures": [
+    "kakimochi_0.png"
+   ],
+   "specular": 0.65,
+   "shininess": 0.8
+  }
+ ],
+ "made_from": {
+  "script": "tools/blender/make_real_sweets.py",
+  "blender": "4.2.16 LTS"
+ }
+}

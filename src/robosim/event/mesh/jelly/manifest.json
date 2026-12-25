@@ -1,0 +1,20 @@
+{
+ "parts": [
+  {
+   "name": "pouch",
+   "mesh": "pouch.obj",
+   "textures": [
+    "jelly_0.png",
+    "jelly_1.png",
+    "jelly_2.png",
+    "jelly_3.png"
+   ],
+   "specular": 0.8,
+   "shininess": 0.9
+  }
+ ],
+ "made_from": {
+  "script": "tools/blender/make_real_sweets.py",
+  "blender": "4.2.16 LTS"
+ }
+}

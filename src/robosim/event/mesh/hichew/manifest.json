@@ -1,0 +1,17 @@
+{
+ "parts": [
+  {
+   "name": "pouch",
+   "mesh": "pouch.obj",
+   "textures": [
+    "hichew_0.png"
+   ],
+   "specular": 0.55,
+   "shininess": 0.7
+  }
+ ],
+ "made_from": {
+  "script": "tools/blender/make_real_sweets.py",
+  "blender": "4.2.16 LTS"
+ }
+}

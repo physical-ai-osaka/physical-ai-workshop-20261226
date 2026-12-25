@@ -1,0 +1,30 @@
+{
+ "parts": [
+  {
+   "name": "top",
+   "mesh": "top.obj",
+   "textures": [
+    "caramel_0.png",
+    "caramel_1.png"
+   ],
+   "specular": 0.45,
+   "shininess": 0.6
+  },
+  {
+   "name": "side",
+   "mesh": "side.obj",
+   "rgba": [
+    0.9,
+    0.85,
+    0.7,
+    1
+   ],
+   "specular": 0.45,
+   "shininess": 0.6
+  }
+ ],
+ "made_from": {
+  "script": "tools/blender/make_real_sweets.py",
+  "blender": "4.2.16 LTS"
+ }
+}
