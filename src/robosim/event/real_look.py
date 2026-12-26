@@ -132,6 +132,8 @@ TINT = {
     "norip": (0.85, 0.89, 1.01),
     "tirol": (0.85, 0.82, 0.8),
     "chocoball": (0.84, 0.82, 0.76),
+    "cola": (1.0, 0.93, 0.82),  # 手のカメラの写真の青かぶりを戻す（見立て）
+    "asparagus": (1.0, 0.95, 0.88),
 }
 YELLOW = (0.64, 0.59, 0.99)  # アームの黄緑の部品の色の掛け算
 
@@ -458,14 +460,14 @@ for _k, _v in _NS.KINDS.items():
                        colors=_v["colors"], parts=[], wrap=True)
     SIDE[_k] = _v["side"]
 # 机に置くお菓子と数（RL_ITEMS で変えられる。例: "hichew:3,chocoball:3,tirol:3,bakauke:2,chucan:2"）
-# 12/26: 16 種類を作った。回ごと（seed ごと）に PICK の範囲で個数を決め、16 種類から選んで置く（同じ種類は 2 個まで）。
+# 12/26: 18 種類を作った（昼にコーラシガレットとしみチョコアスパラガスを足した）。回ごと（seed ごと）に PICK の範囲で個数を決め、18 種類から選んで置く（同じ種類は 2 個まで）。
 # 1 箱では 22 個まで置ける（24 個は 10 回に 2 回失敗）。置けなければ 1 個ずつ減らす
 # RL_ITEMS を指定したときは、選ばずに全部置く
 PICK = (18, 22)
 PICK_TWO = (16, 19)  # 箱が 2 つの課題は、机がせまいので少し少なく（20 個以上は、置き場所を探すのに時間がかかる）
 ITEMS = [(k, int(n)) for k, n in (p.split(":") for p in os.environ.get(
     "RL_ITEMS", "hichew:1,chocoball:1,tirol:1,norip:1,kitkat:1,caramel:1,alphabet:1,happyturn:1,thunder:1,jelly:1,"
-                "vc3000:1,arare:1,browntwist:1,okaki:1,bakauke:1,chucan:1").split(","))]
+                "vc3000:1,arare:1,browntwist:1,okaki:1,bakauke:1,chucan:1,cola:1,asparagus:1").split(","))]
 _task = T.TASKS["collect_real"]
 _task.items = [k for k, n in ITEMS for _ in range(n)]
 _task.rule = {k: "blue_box" for k in _task.items}
@@ -474,12 +476,12 @@ if "RL_ITEMS" not in os.environ:
 # 12/25 夜: 早く終わったチームの次の課題 collect_sort。同じお菓子を、箱 2 つ（左右に並べたミニコンテナ）に分ける。
 # 左の箱（choco_box）にチョコ、右の箱（other_box）にチョコ以外。正しい箱は 1 個 +1 点、反対の箱は 1 個 -1 点、机に残すと 0 点。
 # どれがチョコかは、写真（色・形・大きさ）から自分たちで見分ける
-CHOCO = ("tirol", "chocoball", "kitkat", "alphabet", "thunder")
+CHOCO = ("tirol", "chocoball", "kitkat", "alphabet", "thunder", "asparagus")
 from dataclasses import replace as _replace  # noqa: E402
 T.TASKS["collect_sort"] = _replace(
     _task, name="collect_sort",
     description="collect_real と同じお菓子を、机の十字のテープを中心に左右に並べた 2 つの箱（同じミニコンテナ）に分ける（5分）。"
-                "左の箱（choco_box）にチョコ（チロルチョコ・チョコボール・キットカット・アルファベットチョコ・ブラックサンダー）、"
+                "左の箱（choco_box）にチョコ（チロルチョコ・チョコボール・キットカット・アルファベットチョコ・ブラックサンダー・しみチョコアスパラガス）、"
                 "右の箱（other_box）にチョコ以外。正しい箱に入れたら 1 個 +1 点、反対の箱は 1 個 -1 点、机に残すと 0 点。",
     items=list(_task.items), rule={k: ("choco_box" if k in CHOCO else "other_box") for k in set(_task.items)},
     extra=dict(_task.extra, penalty=True, boxes=["choco_box", "other_box"],
@@ -487,7 +489,7 @@ T.TASKS["collect_sort"] = _replace(
 # 12/26: 早く終わったチームの次の課題 tower。お菓子の選び方は collect_real と同じ。箱は使わない
 T.TASKS["tower"] = R.TowerTask(
     "tower",
-    "お菓子を積んで、できるだけ高い塔を作る（5分）。お菓子は collect_real と同じ（16 種類から 18〜22 個）。どれを積んでもよい。"
+    "お菓子を積んで、できるだけ高い塔を作る（5分）。お菓子は collect_real と同じ（18 種類から 18〜22 個）。どれを積んでもよい。"
     "箱は無い。塔を作る場所の目印は、机の緑の十字のテープ（ほかの場所でもよい）。終わったときに立っている、いちばん高い塔の高さで比べる。"
     "グリッパが触れている物は数えない。",
     list(_task.items), {}, extra={**_task.extra, "boxes": [], "settle": 10.0})

@@ -27,4 +27,8 @@ KINDS = {
          colors=[[0.72, 0.42, 0.26, 1]], side=[0.72, 0.42, 0.26, 1]),
     "browntwist": dict(label="コーヒーキャラメル", size=[0.0368, 0.0112, 0.0098], mass=0.006, long=True,
          colors=[[0.55, 0.36, 0.25, 1]], side=[0.55, 0.36, 0.25, 1]),
+    "cola": dict(label="コーラシガレット", size=[0.0374, 0.023, 0.0079], mass=0.02, long=True,
+         colors=[[0.75, 0.1, 0.1, 1]], side=[0.75, 0.1, 0.1, 1]),
+    "asparagus": dict(label="しみチョコアスパラガス", size=[0.0645, 0.0537, 0.0145], mass=0.04, long=False,
+         colors=[[0.7, 0.08, 0.1, 1]], side=[0.7, 0.08, 0.1, 1]),
 }

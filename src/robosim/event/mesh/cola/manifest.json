@@ -1,0 +1,42 @@
+{
+ "parts": [
+  {
+   "name": "box",
+   "mesh": "box.obj",
+   "specular": 0.3,
+   "shininess": 0.45,
+   "textures": [
+    "cola_box.png"
+   ],
+   "rgba": [
+    1,
+    1,
+    1,
+    1.0
+   ]
+  },
+  {
+   "name": "gap",
+   "mesh": "gap.obj",
+   "specular": 0.05,
+   "shininess": 0.1,
+   "rgba": [
+    0.25,
+    0.1,
+    0.1,
+    1.0
+   ]
+  }
+ ],
+ "hit": [
+  [
+   0.0374,
+   0.023,
+   0.0079,
+   0.0,
+   0.0,
+   0.0
+  ]
+ ],
+ "made_from": "Blender で作ったモデル（tools/blender/sweets/cola.py）"
+}
