@@ -51,6 +51,9 @@ uv run robosim view                               場面だけを見る
 
 初回は、必要なパッケージを取ってくるので少し時間がかかる。
 
+Windows で「アプリケーション制御ポリシーによってこのファイルがブロックされました（os error 4551）」と出るときは、Windows 11 のスマート アプリ コントロールが、
+署名の無い `robosim.exe` を止めている。`robosim` の前に `python -m` を付けると、このファイルを使わずに動かせる。例: `uv run python -m robosim view --task collect_real`
+
 ## 中身
 
 - `src/robosim/sim.py` … シミュレータ本体（MuJoCo）。逆運動学、時間の進め方、描画

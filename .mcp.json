@@ -2,7 +2,7 @@
   "mcpServers": {
     "robosim": {
       "command": "uv",
-      "args": ["run", "robosim", "mcp"]
+      "args": ["run", "python", "-m", "robosim", "mcp"]
     }
   }
 }
