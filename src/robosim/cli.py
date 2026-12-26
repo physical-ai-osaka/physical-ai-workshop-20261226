@@ -182,6 +182,12 @@ def main() -> None:
     from .tasks import TASKS
     from .viewer import start_viewer
 
+    if args.cmd in ("run", "eval"):
+        from . import header
+
+        if note := header.ensure(args.path, args.task):
+            print(note)
+
     if args.cmd == "tasks":
         for t in TASKS.values():
             print(f"{t.name}: {t.description}")

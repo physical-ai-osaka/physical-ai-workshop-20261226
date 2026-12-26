@@ -14,6 +14,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver import Image, MCPServer
 
+from . import header
 from .sim import WORKSPACE, RobotError, Sim
 from .tasks import TASKS
 from .viewer import start_viewer
@@ -136,7 +137,10 @@ def run_program(path: str, task: str = "") -> str:
     p = Path(path)
     if not p.is_file():
         return f"ファイルが見つかりません: {path}"
+    if msg := _busy():
+        return msg
     sim = _get()
+    note = header.ensure(p, task or (sim.task.name if sim.task else "collect_real"))
 
     def work(job):
         seed = _new_seed()
@@ -149,7 +153,7 @@ def run_program(path: str, task: str = "") -> str:
     return _start("run", str(path), work) or (
         f"{path} を走らせ始めました。実際の時間でも同じくらい（最長 {_limit():.0f} 秒ほど）かかります。\n"
         f"進み具合と結果は run_status で見られます（wait 秒だけ待ってから答えさせることもできる）。止めるときは stop_run。\n"
-        f"人が見る画面: {_url}")
+        f"人が見る画面: {_url}" + (f"\n{note}" if note else ""))
 
 
 @mcp.tool(structured_output=False)
@@ -159,7 +163,10 @@ def evaluate(path: str, task: str = "collect_real", times: int = 5) -> str:
     p = Path(path)
     if not p.is_file():
         return f"ファイルが見つかりません: {path}"
+    if msg := _busy():
+        return msg
     sim = _get()
+    note = header.ensure(p, task)
     n = max(1, min(int(times), 10))
 
     def work(job):
@@ -187,7 +194,8 @@ def evaluate(path: str, task: str = "collect_real", times: int = 5) -> str:
         return [head + "\n" + "\n".join(lines)]
 
     return _start("eval", str(path), work) or (
-        f"{path} を配置を変えて {n} 回走らせ始めました。1回ごとの結果は run_status で見られます。止めるときは stop_run。")
+        f"{path} を配置を変えて {n} 回走らせ始めました。1回ごとの結果は run_status で見られます。止めるときは stop_run。"
+        + (f"\n{note}" if note else ""))
 
 
 @mcp.tool(structured_output=False)

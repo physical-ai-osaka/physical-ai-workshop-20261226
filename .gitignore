@@ -12,3 +12,4 @@ local_assets/
 # MuJoCo が書く記録（Mac などで警告が出たとき）
 MUJOCO_LOG.TXT
 .robosim_arm.json
+.robosim_team.json
