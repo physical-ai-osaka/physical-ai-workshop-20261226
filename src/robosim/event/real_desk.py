@@ -156,6 +156,10 @@ class RealTask(T.Task):
     def build(self, spec, rng):  # 見た目（real_look）はこれを包む。置き方を変える課題は _place を変える
         return self._place(spec, rng)
 
+    def _keep(self):
+        """箱のほかに、お菓子を置かずに空けておく所（中心、半分の大きさ）。"""
+        return ()
+
     def _place(self, spec, rng):
         _jitter(rng)
         for box in self.boxes:
@@ -166,7 +170,7 @@ class RealTask(T.Task):
         while True:
             items = _pick(rng, self.items, n)
             try:
-                spots = _scatter_around_box(rng, items, self.boxes)
+                spots = _scatter_around_box(rng, items, self.boxes, self._keep())
                 break
             except RuntimeError:  # まれに置けない配置が出る: 1 つ減らして選び直す
                 if not n or n <= 8:
@@ -182,30 +186,10 @@ class RealTask(T.Task):
 
 
 class TowerTask(RealTask):
-    """箱を使わず、十字のテープの上を空けて、いろいろなお菓子を置く（積みやすい物は必ず入れる）。結果は、いちばん高い塔の段数と高さ。"""
+    """箱を使わず、十字のテープの上を空けて、collect_real と同じ選び方でお菓子を置く。結果は、いちばん高い塔の段数と高さ。"""
 
-    def _place(self, spec, rng):
-        _jitter(rng)
-        # 積めるお菓子（stack）は必ず置き、残りはほかの種類から選ぶ（同じ種類は 2 個まで、大きい袋は 3 個まで）
-        base = list(self.extra["stack"])
-        n = int(rng.integers(self.extra["pick"][0], self.extra["pick"][1] + 1)) - len(base)
-        rest = sorted((k for k in self.items if k not in base), key=lambda k: -np.prod(_foot(k)))
-        big, small = rest[:4], rest[4:]
-        while True:
-            items = base + [str(k) for k in (*rng.choice(big, 3, replace=False), *rng.choice(small * 2, n - 3, replace=False))]
-            try:
-                spots = _scatter_around_box(rng, items, (), keep=[(_plus(), (0.05, 0.05))])
-                break
-            except RuntimeError:  # まれに置けない配置が出る: 1 つ減らして選び直す
-                if n <= 5:
-                    raise
-                n -= 1
-        names, counts = [], {}
-        for kind, (xy, yaw) in zip(items, spots):
-            counts[kind] = counts.get(kind, 0) + 1
-            names.append(f"{kind}_{counts[kind]}")
-            T._add_item(spec, names[-1], kind, xy, yaw, counts[kind] - 1, base_z=0.0)
-        return names
+    def _keep(self):
+        return [(_plus(), (0.05, 0.05))]
 
     def measure(self, sim):
         """机から、お菓子どうしの接触をたどって段を数える。グリッパが触れている物は数えない。

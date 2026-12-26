@@ -484,14 +484,10 @@ T.TASKS["collect_sort"] = _replace(
     items=list(_task.items), rule={k: ("choco_box" if k in CHOCO else "other_box") for k in set(_task.items)},
     extra=dict(_task.extra, penalty=True, boxes=["choco_box", "other_box"],
                **({"pick": PICK_TWO} if "pick" in _task.extra else {})))
-# 12/26: 早く終わったチームの次の課題 tower。collect_real と同じように、いろいろなお菓子を 18〜22 個置く。箱は使わない。
-# 平らで積みやすい 3 種類は、回によって運の差が出ないように、必ず 3 個ずつ入れる
-STACK = ("chocoball", "vc3000", "tirol")
+# 12/26: 早く終わったチームの次の課題 tower。お菓子の選び方は collect_real と同じ。箱は使わない
 T.TASKS["tower"] = R.TowerTask(
     "tower",
-    "お菓子を積んで、できるだけ高い塔を作る（5分）。机には collect_real と同じように、いろいろなお菓子が 18〜22 個ある。"
-    "そのうち、平らで積みやすいチョコボール・のど飴の箱・チロルチョコは、必ず 3 個ずつある。どれを積んでもよい。"
+    "お菓子を積んで、できるだけ高い塔を作る（5分）。お菓子は collect_real と同じ（16 種類から 18〜22 個）。どれを積んでもよい。"
     "箱は無い。塔を作る場所の目印は、机の緑の十字のテープ（ほかの場所でもよい）。終わったときに立っている、いちばん高い塔の高さで比べる。"
     "グリッパが触れている物は数えない。",
-    list(dict.fromkeys(_task.items)), {},
-    extra=dict(timed=True, time_limit=300.0, boxes=[], settle=10.0, pick=PICK, stack=[k for k in STACK for _ in range(3)]))
+    list(_task.items), {}, extra={**_task.extra, "boxes": [], "settle": 10.0})
